@@ -35,9 +35,11 @@ The existing php-sports model is useful prior art: it defines a shared `Competit
 
 - `Competition` → `CompetitionReferee` (competition-scoped assignments).
 - `Competition` → `CompetitionReferee`, and `Competition` → `CompetitionSport` → `CompetitionField`; the same competition resources may be shared across multiple categories.
-- Each `CompetitionField` and `CompetitionReferee` records which categories it is allowed to serve; game assignment must respect that category eligibility.
+- **Confirmed rule for ts-sports:** each `CompetitionField` and `CompetitionReferee` records which categories it is allowed to serve; game assignment must respect that category eligibility.
 - `Competition` → one homogeneous collection of `Competitor` entries, all of the same subtype.
 - Games may reference a `CompetitionReferee` and a `CompetitionField`; those references must belong to the same competition and be eligible for the game's category.
+
+This category-eligibility rule is a ts-sports requirement. The inspected php-sports `CompetitionField` and `CompetitionReferee` classes do not currently model category eligibility.
 
 ## Subdomain 2 — structure
 
