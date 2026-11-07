@@ -4,8 +4,8 @@
 
 ```
 ┌──────────────────────────────────────────────┐
-│ Azure API Management (APIM)                  │  gateway, auth (subscription keys /
-│                                              │  client credentials), rate limiting
+│ Azure API Management (APIM)                  │  gateway, authentication,
+│                                              │  rate limiting
 ├──────────────────────────────────────────────┤
 │ ts-sports-api (Node.js / TypeScript)         │  OpenAPI 3.x REST backend,
 │                                              │  system-to-system only (~5 consumers)
@@ -49,7 +49,7 @@ The REST backend depends on the ts-sports npm package. It handles transport, API
 - No end users: only systems (**consumers**, ~5 sports-related applications) call the API.
 - A consumer is coupled to an `Association` and is authorized for everything under that association only.
 - Published behind Azure API Management, same pattern as fctoernooi-llm (`infra/gateway.bicep`).
-- Machine-to-machine auth: APIM subscription keys and/or Entra ID client-credentials flow.
+- Machine-to-machine auth through APIM subscription keys.
 - The backend itself is not publicly reachable except through APIM.
 
 ## Persistence
