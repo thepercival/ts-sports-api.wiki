@@ -37,7 +37,7 @@ See [Storage](Storage): local & dev on the external MongoDB at `db.cdkdev.nl` (o
 
 - [Architecture](Architecture) — technical design: domain layer, API layer, infrastructure
 - [Storage](Storage) — database strategy per environment
-- [Sports API standards](Sports-API-standards) — alignment with existing sports data standards
+- [Existing Sports API Approaches](Sports-API-standards) — informational research only; no external standard is adopted
 - [Domain model](Domain-model) — the core entities and their relations
 
 ## Status
