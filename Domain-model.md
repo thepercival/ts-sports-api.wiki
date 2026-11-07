@@ -1,53 +1,60 @@
 # Domain model
 
-The core entities, based on the proven ngx-sport / php-sports domain. Subject to refinement during design.
+The core entities, organised by the three subdomains. Based on the proven ngx-sport / php-sports domain; subject to refinement during design.
 
-## Competition context
+## Design principles
+
+- **Data classes separated from logic** — the object classes hold data and invariants; calculations (standings, structure generation) are separate logic modules within ts-sports-api.
+- **Must hold for all sports/games** — against and together game modes, team and individual sports, cyclic schedules (e.g. bridge/whist movements).
+- **Multi-tenant by association** — a *consumer* (system/app) is coupled to an `Association` and manages everything under it. Nothing outside an association can be created via the API.
+
+## Subdomain 1 — organization
 
 | Entity | Description |
 |---|---|
-| `Sport` | A sport definition (football, tennis, …) incl. game mode (against/together), default scoring |
-| `Association` | Governing organisation (federation/club) |
+| `Sport` | A sport definition (football, tennis, …) incl. game mode (against/together), default scoring. Creatable via the API (details to be worked out). |
+| `Association` | Governing organisation; the tenant boundary — each consumer is coupled to one association |
 | `League` | A named league within an association |
 | `Season` | A period (e.g. 2026/2027) |
 | `Competition` | League + season: the thing that is actually played |
+| `Category` | Top-level split within a competition (e.g. age groups) |
+| `Competitor` | Occupant of a starting place (team or person) |
+| `Team` / `Person` | The actual participant |
+| `Referee` | Game official; referenced from games |
+| `Field` | Playing field/court/venue; referenced from games |
 
-## Structure
+## Subdomain 2 — structure
 
 | Entity | Description |
 |---|---|
 | `Structure` | The complete bracket/grouping layout of a competition |
-| `Category` | Top-level split within a structure (e.g. age groups) |
 | `Round` | A stage in the knock-out/qualification tree |
 | `Poule` | A group within a round |
 | `Place` | A slot within a poule which a competitor can occupy |
 | `QualifyGroup` / `QualifyRule` | How places qualify to next rounds |
+| `Game` (schedule view) | A match as structure element: which places meet, in which poule/round. No details. |
 
-## Games & scores
+Structure generation (e.g. 16 participants → 4 poules, incl. round-robin and cyclic schedules) is **calculation logic**, separate from these classes.
 
-| Entity | Description |
-|---|---|
-| `Game` | A match: *against* (2 sides) or *together* (shared, e.g. athletics heats) |
-| `GamePlace` | Participation of a place in a game |
-| `Score` | Score of a game (possibly multiple phases/units) |
-| `Period` | Game period / timing |
-
-## Participants & resources
+## Subdomain 3 — game details
 
 | Entity | Description |
 |---|---|
-| `Competitor` | Occupant of a starting place (team or person) |
-| `Team` / `Person` | The actual participant |
-| `Referee` | Game official |
-| `Field` | Playing field/court assigned to games |
+| `Game` (detail view) | The match itself, incl. start time, field and referee (plain attributes — there is no separate planning concept) |
+| `GamePlace` | Participation of a place in a game (against or together mode) |
+| `Score` | Score of a game, possibly per phase/unit (sets, periods) |
+| `Period` / phases | Halves, sets, extra time, shoot-out |
+| `Event` | Goals, cards, substitutions |
+| `Statistic` | Statistics per player/team |
+| `Lineup` | Lineups/formations |
 
-## Derived
+## Calculated (logic, not stored)
 
 | Concept | Description |
 |---|---|
-| `Ranking` | Calculated standings per poule/round, with configurable rules |
-| `Planning` | Assignment of games to fields, referees and time slots |
+| `Standing`/ranking | Calculated dynamically from rules + poules + games, with configurable rules. Not stored; logic lives apart from the data classes. |
+| Structure generation | Generates a structure from participant counts and settings; separate logic module. |
 
 ## Persistence
 
-Documents are stored in Cosmos DB (MongoDB API). Aggregate boundaries (which entities form one document) are a design task — candidate: `Competition` (with structure) as the main aggregate.
+Documents are stored per environment (see [Storage](Storage)). Aggregate boundaries (which entities form one document) are a design task — candidate: one aggregate per subdomain around `Competition`.
