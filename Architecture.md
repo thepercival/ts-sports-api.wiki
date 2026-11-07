@@ -64,4 +64,3 @@ See [Storage](Storage): local & dev use the external MongoDB on `db.cdkdev.nl` (
 | ts-sports | Domain classes and sports calculation logic; consumed by ts-sports-api and published as an npm package |
 | php-sports | Same domain in PHP; reference for domain rules |
 | fctoernooi-llm | Primary consumer of this API |
-| sports-definitions | Shared sport definitions source |
