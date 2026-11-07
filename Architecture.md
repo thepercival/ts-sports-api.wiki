@@ -7,18 +7,18 @@
 │ Azure API Management (APIM)                  │  gateway, auth (subscription keys /
 │                                              │  client credentials), rate limiting
 ├──────────────────────────────────────────────┤
-│ REST API (Node.js / TypeScript)              │  OpenAPI 3.x described endpoints,
+│ ts-sports-api (Node.js / TypeScript)         │  OpenAPI 3.x REST backend,
 │                                              │  system-to-system only (~5 consumers)
 ├──────────────────────────────────────────────┤
-│ Domain library (TypeScript classes)          │  three subdomains: organization,
-│ + calculation logic (standings, generation)  │  structure, game details
+│ ts-sports npm library                        │  domain classes + calculation logic
+│                                              │  (standings, structure generation)
 ├──────────────────────────────────────────────┤
 │ MongoDB (local/dev: db.cdkdev.nl)            │  own database per environment,
 │ Cosmos DB MongoDB API (prod)                 │  see Storage page
 └──────────────────────────────────────────────┘
 ```
 
-## Domain layer
+## ts-sports library
 
 Pure TypeScript classes, no framework dependencies, split into three subdomains (see [Domain model](Domain-model)):
 
@@ -29,13 +29,15 @@ Pure TypeScript classes, no framework dependencies, split into three subdomains 
 Design principles:
 
 - **Classes first** — the domain is defined as TypeScript classes with invariants.
-- **Logic separated from data classes** — standings calculation and structure generation are separate logic modules within ts-sports-api.
+- **Logic separated from data classes** — standings calculation and structure generation are separate logic modules in ts-sports.
 - **All sports/games** — the model holds for every sport: against/together modes, team and individual, cyclic schedules.
 - **Immutable identifiers** — entities derive from an `Identifiable` base.
 - **Serialization boundary** — explicit mapping between domain classes and JSON (API + persistence).
-- **No framework imports** — the library compiles with plain `tsc`, is consumable by any TS/JS runtime and is **published separately as an npm package**.
+- **No framework imports** — the library compiles with plain `tsc`, is consumable by any TS/JS runtime and is **published as the ts-sports npm package**.
 
-## API layer
+## ts-sports-api layer
+
+The REST backend depends on the ts-sports npm package. It handles transport, API validation, persistence and consumer/association authorization; sports-domain calculations remain in ts-sports.
 
 - OpenAPI 3.x specification describing **all** endpoints — contract-first where possible.
 - Resource-oriented REST, aligned with common sports API conventions (see [Sports API standards](Sports-API-standards)).
@@ -58,7 +60,8 @@ See [Storage](Storage): local & dev use the external MongoDB on `db.cdkdev.nl` (
 
 | Repository | Relation |
 |---|---|
-| ngx-sport | Will be **replaced** by ts-sports-api |
+| ngx-sport | Will be **replaced** by the ts-sports library; ts-sports-api provides the REST API |
+| ts-sports | Domain classes and sports calculation logic; consumed by ts-sports-api and published as an npm package |
 | php-sports | Same domain in PHP; reference for domain rules |
 | fctoernooi-llm | Primary consumer of this API |
 | sports-definitions | Shared sport definitions source |

@@ -4,7 +4,7 @@ The core entities, organised by the three subdomains. Based on the proven ngx-sp
 
 ## Design principles
 
-- **Data classes separated from logic** — the object classes hold data and invariants; calculations (standings, structure generation) are separate logic modules within ts-sports-api.
+- **Data classes separated from logic** — the object classes hold data and invariants; calculations (standings, structure generation) are separate logic modules in the ts-sports library. ts-sports-api consumes and exposes this functionality.
 - **Must hold for all sports/games** — against and together game modes, team and individual sports, cyclic schedules (e.g. bridge/whist movements).
 - **Multi-tenant by association** — a *consumer* (system/app) is coupled to an `Association` and manages everything under it. Nothing outside an association can be created via the API.
 
@@ -34,7 +34,7 @@ The core entities, organised by the three subdomains. Based on the proven ngx-sp
 | `QualifyGroup` / `QualifyRule` | How places qualify to next rounds |
 | `Game` (schedule view) | A match as structure element: which places meet, in which poule/round. No details. |
 
-Structure generation (e.g. 16 participants → 4 poules, incl. round-robin and cyclic schedules) is **calculation logic**, separate from these classes.
+Structure generation (e.g. 16 participants → 4 poules, incl. round-robin and cyclic schedules) is **calculation logic in ts-sports**, separate from these classes.
 
 ## Subdomain 3 — game details
 
@@ -52,8 +52,8 @@ Structure generation (e.g. 16 participants → 4 poules, incl. round-robin and c
 
 | Concept | Description |
 |---|---|
-| `Standing`/ranking | Calculated dynamically from rules + poules + games, with configurable rules. Not stored; logic lives apart from the data classes. |
-| Structure generation | Generates a structure from participant counts and settings; separate logic module. |
+| `Standing`/ranking | Calculated dynamically from rules + poules + games, with configurable rules. Not stored; calculation logic lives in ts-sports, apart from the data classes. |
+| Structure generation | Generates a structure from participant counts and settings; calculation logic lives in ts-sports, apart from the data classes. |
 
 ## Persistence
 

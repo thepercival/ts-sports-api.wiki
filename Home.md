@@ -2,18 +2,18 @@
 
 ## Project goal
 
-**ts-sports-api** is a new sports library and REST API, written in TypeScript, that models competitions and tournaments: structures, rounds, poules, places, games, scores, rankings and planning.
+**ts-sports-api** is a TypeScript REST API for sports competitions and tournaments. The sports domain classes and calculation logic belong in the separate **ts-sports** library; ts-sports-api exposes them to system consumers through a fully described API.
 
 It is the successor to [ngx-sport](https://github.com/thepercival/ngx-sport) (Angular-coupled TypeScript library) and aligns with the domain of [php-sports](https://github.com/thepercival/php-sports). The goals:
 
 1. **Framework-agnostic TypeScript domain classes** — a clean, standalone library with no Angular (or other framework) dependency. The domain is defined first as TypeScript classes.
-2. **Domain library published as npm package** — besides powering the API, the domain library is published separately as an npm package so TypeScript consumers can use the classes directly.
+2. **Separate ts-sports library** — domain classes and sports logic are developed in ts-sports and published as an npm package; ts-sports-api consumes that package and exposes API endpoints.
 3. **All sports/games supported** — the model must hold for *every* sport and game type (against and together game modes, team and individual sports, cyclic schedules such as bridge/whist movements).
 4. **A fully described REST API** — every endpoint is described (OpenAPI 3.x). The API specification is a first-class deliverable, not an afterthought.
 5. **System-to-system only** — there are no end users. All consumers are other systems. Authentication and access are machine-to-machine.
 6. **Behind Azure API Management (APIM)** — the API is published exclusively through APIM, following the same gateway setup as [fctoernooi-llm](https://github.com/thepercival/fctoernooi-llm).
 7. **Multiple consumers** — the API serves ~5 sports-related applications, among which [fctoernooi-llm](https://github.com/thepercival/fctoernooi-llm) (it acts largely as its backend).
-8. **Replaces ngx-sport** — in the fctoernooi workspace, this library takes over the role currently fulfilled by ngx-sport.
+8. **Replaces ngx-sport** — the ts-sports library takes over ngx-sport's role in the fctoernooi workspace; ts-sports-api provides the system-to-system API.
 
 ## Subdomains
 
@@ -27,7 +27,7 @@ ts-sports-api is split into three subdomains:
 
 Notes:
 - Games appear in both *structure* (as structure/schedule elements) and *game details* (with scores, events and statistics).
-- **Logic is separated from the object classes**: standings are calculated dynamically from rules + poules + games, and structure generation is calculation logic as well. Both live in ts-sports-api, but apart from the data classes.
+- **Sports logic belongs in ts-sports**: standings are calculated dynamically from rules + poules + games, and structure generation is calculation logic as well. This logic is separate from the object classes and is exposed to consumers through ts-sports-api.
 
 ## Storage
 
