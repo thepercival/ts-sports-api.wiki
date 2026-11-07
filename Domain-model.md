@@ -16,15 +16,14 @@ The core entities, organised by the three subdomains. Based on the proven ngx-sp
 | `Association` | Governing organisation; the tenant boundary — each consumer is coupled to one association |
 | `League` | A named league within an association |
 | `Season` | A period (e.g. 2026/2027) |
-| `Competition` | League + season: the thing that is actually played. Owns its competitors and competition-specific referee assignments; configures competition fields through its competition-sport variant. |
-| `Category` | Top-level split within a competition (e.g. age groups) |
+| `Competition` | League + season: the thing that is actually played. Owns its competitors and referee assignments; configures fields through its `CompetitionSport` variants. |
 | `Competitor` | Abstract/shared contract for a participant entry in exactly one competition. Common capabilities include start location, name, presence and public/private information. |
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
-| `CompetitionReferee` | A referee assignment belonging to a competition (e.g. initials, priority and optional contact/info); games can reference it. |
+| `CompetitionReferee` | A referee assignment belonging to a competition (e.g. initials, priority and optional contact/info), with the categories in which it may be used; games can reference it. |
 | `CompetitionSport` | A sport/game-mode configuration belonging to a competition. |
-| `CompetitionField` | A competition field entry belonging to a `CompetitionSport` (e.g. name and priority); games can reference it. This is a competition-scoped field entry, not necessarily a reusable venue entity. |
+| `CompetitionField` | A competition field entry belonging to a `CompetitionSport` (e.g. name and priority), with the categories in which it may be used; games can reference it. This is a competition-scoped field entry, not necessarily a reusable venue entity. |
 
 ### Competitor invariant
 
@@ -35,15 +34,18 @@ The existing php-sports model is useful prior art: it defines a shared `Competit
 ### Competition relationships
 
 - `Competition` → `CompetitionReferee` (competition-scoped assignments).
-- `Competition` → `CompetitionSport` → `CompetitionField` (fields configured for a competition sport variant).
+- `Competition` → `CompetitionReferee`, and `Competition` → `CompetitionSport` → `CompetitionField`; the same competition resources may be shared across multiple categories.
+- Each `CompetitionField` and `CompetitionReferee` records which categories it is allowed to serve; game assignment must respect that category eligibility.
 - `Competition` → one homogeneous collection of `Competitor` entries, all of the same subtype.
-- Games may reference a `CompetitionReferee` and a `CompetitionField`; those references must belong to the same competition / competition-sport context as the game.
+- Games may reference a `CompetitionReferee` and a `CompetitionField`; those references must belong to the same competition and be eligible for the game's category.
 
 ## Subdomain 2 — structure
 
 | Entity | Description |
 |---|---|
-| `Structure` | The complete bracket/grouping layout of a competition |
+| `Category` | A competition subdivision (e.g. age group), used to organize its structure and games. Multiple categories may be scheduled using the same competition fields and referees, subject to each resource's category eligibility. |
+| `Structure` | The complete bracket/grouping layout of a competition, containing its categories |
+| `StructureCell` | The structure for one category at one round number; contains the rounds for that category/round stage |
 | `Round` | A stage in the knock-out/qualification tree |
 | `Poule` | A group within a round |
 | `Place` | A slot within a poule which a competitor can occupy |
@@ -56,7 +58,7 @@ Structure generation (e.g. 16 participants → 4 poules, incl. round-robin and c
 
 | Entity | Description |
 |---|---|
-| `Game` (detail view) | The match itself, incl. start time and optional references to its competition's `CompetitionField` and `CompetitionReferee` (there is no separate planning concept) |
+| `Game` (detail view) | The match itself, incl. start time and optional references to its competition's `CompetitionField` and `CompetitionReferee`; each reference must be allowed for the game's category (there is no separate planning concept) |
 | `GamePlace` | Participation of a place in a game (against or together mode) |
 | `Score` | Score of a game, possibly per phase/unit (sets, periods) |
 | `Period` / phases | Halves, sets, extra time, shoot-out |

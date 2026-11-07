@@ -22,8 +22,8 @@
 
 Pure TypeScript classes, no framework dependencies, split into three subdomains (see [Domain model](Domain-model)):
 
-1. **organization** — `Sport`, `Association`, `League`, `Season`, `Competition`, `Category`, `Competitor` (`TeamCompetitor` or `PersonCompetitor`), `Team`, `Person`, `CompetitionReferee`, `CompetitionSport`, `CompetitionField`
-2. **structure** — `Structure`, `Round`, `Poule`, `Place`, `QualifyGroup`/`QualifyRule`, `Game` (schedule view)
+1. **organization** — `Sport`, `Association`, `League`, `Season`, `Competition`, `Competitor` (`TeamCompetitor` or `PersonCompetitor`), `Team`, `Person`, `CompetitionReferee`, `CompetitionSport`, `CompetitionField`
+2. **structure** — `Category`, `Structure`, `StructureCell`, `Round`, `Poule`, `Place`, `QualifyGroup`/`QualifyRule`, `Game` (schedule view)
 3. **game details** — `Game` (including references to competition-scoped referee/field entries), `GamePlace`, `Score`, `Period`, events, statistics, lineups
 
 Design principles:
