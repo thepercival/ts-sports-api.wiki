@@ -16,12 +16,28 @@ The core entities, organised by the three subdomains. Based on the proven ngx-sp
 | `Association` | Governing organisation; the tenant boundary — each consumer is coupled to one association |
 | `League` | A named league within an association |
 | `Season` | A period (e.g. 2026/2027) |
-| `Competition` | League + season: the thing that is actually played |
+| `Competition` | League + season: the thing that is actually played. Owns its competitors and competition-specific referee assignments; configures competition fields through its competition-sport variant. |
 | `Category` | Top-level split within a competition (e.g. age groups) |
-| `Competitor` | Occupant of a starting place (team or person) |
-| `Team` / `Person` | The actual participant |
-| `Referee` | Game official; referenced from games |
-| `Field` | Playing field/court/venue; referenced from games |
+| `Competitor` | Abstract/shared contract for a participant entry in exactly one competition. Common capabilities include start location, name, presence and public/private information. |
+| `TeamCompetitor` | A competition entry that refers to a team. |
+| `PersonCompetitor` | A competition entry that refers to a person. |
+| `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
+| `CompetitionReferee` | A referee assignment belonging to a competition (e.g. initials, priority and optional contact/info); games can reference it. |
+| `CompetitionSport` | A sport/game-mode configuration belonging to a competition. |
+| `CompetitionField` | A competition field entry belonging to a `CompetitionSport` (e.g. name and priority); games can reference it. This is a competition-scoped field entry, not necessarily a reusable venue entity. |
+
+### Competitor invariant
+
+A competition has exactly one competitor kind: either `TeamCompetitor` entries or `PersonCompetitor` entries, never a mixture. Both variants implement the shared `Competitor` contract; the specific participant reference is the variant-specific part.
+
+The existing php-sports model is useful prior art: it defines a shared `Competitor` interface and a `TeamCompetitor` implementation with competition, start-location, presence and public/private-info behavior. Its current model does not define a `PersonCompetitor`; that is a required extension for ts-sports, not an existing PHP class.
+
+### Competition relationships
+
+- `Competition` → `CompetitionReferee` (competition-scoped assignments).
+- `Competition` → `CompetitionSport` → `CompetitionField` (fields configured for a competition sport variant).
+- `Competition` → one homogeneous collection of `Competitor` entries, all of the same subtype.
+- Games may reference a `CompetitionReferee` and a `CompetitionField`; those references must belong to the same competition / competition-sport context as the game.
 
 ## Subdomain 2 — structure
 
@@ -40,7 +56,7 @@ Structure generation (e.g. 16 participants → 4 poules, incl. round-robin and c
 
 | Entity | Description |
 |---|---|
-| `Game` (detail view) | The match itself, incl. start time, field and referee (plain attributes — there is no separate planning concept) |
+| `Game` (detail view) | The match itself, incl. start time and optional references to its competition's `CompetitionField` and `CompetitionReferee` (there is no separate planning concept) |
 | `GamePlace` | Participation of a place in a game (against or together mode) |
 | `Score` | Score of a game, possibly per phase/unit (sets, periods) |
 | `Period` / phases | Halves, sets, extra time, shoot-out |

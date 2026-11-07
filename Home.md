@@ -21,9 +21,9 @@ ts-sports-api is split into three subdomains:
 
 | # | Subdomain | Scope |
 |---|---|---|
-| 1 | **organization** | everything from `Association` up to `Competition` incl. `Category`, plus participants (`Competitor`/`Team`/`Person`) and resources (`Referee`, `Field`/venue). A **consumer** (system/app) is coupled to an association and may create/manage everything under that association; nothing outside an association can be created via the API. |
+| 1 | **organization** | everything from `Association` up to `Competition` incl. `Category`, plus participants (`Competitor`/`TeamCompetitor`/`PersonCompetitor`) and competition-scoped `CompetitionReferee` / `CompetitionField` relationships. A competition has only one competitor kind. A **consumer** (system/app) is coupled to an association and may create/manage everything under that association; nothing outside an association can be created via the API. |
 | 2 | **structure** | rounds, qualification, poules, places — and the games themselves, but *only* the games as schedule elements (no details) |
-| 3 | **game details** | all game details: score, periods/phases, events (goals/cards/subs), statistics, lineups — plus the games themselves. Start time, field and referee are plain game attributes (no separate planning concept); referees and fields are organization entities referenced from games. |
+| 3 | **game details** | all game details: score, periods/phases, events (goals/cards/subs), statistics, lineups — plus the games themselves. Start time is game data; a game may reference its competition's `CompetitionField` and `CompetitionReferee` (no separate planning concept). |
 
 Notes:
 - Games appear in both *structure* (as structure/schedule elements) and *game details* (with scores, events and statistics).
