@@ -22,15 +22,17 @@
 
 Pure TypeScript classes, no framework dependencies, split into three subdomains (see [Domain model](Domain-model)):
 
-1. **organization** — `Sport`, `Association`, `League`, `Season`, `Competition`, `Competitor` (`TeamCompetitor` or `PersonCompetitor`), `Team`, `Person`, `CompetitionReferee`, `CompetitionSport`, `CompetitionField`
-2. **structure** — `Category`, `Structure`, `StructureCell`, `Round`, `Poule`, `Place`, `QualifyGroup`/`QualifyRule`, `Game` (schedule view)
+1. **organization** — `Sport`, `SportVariant`, `Association`, `League`, `Season`, `Competition`, `Competitor` (`TeamCompetitor` or `PersonCompetitor`), `Team`, `Person`, `CompetitionReferee`, `CompetitionSport`, `CompetitionField`
+2. **structure** — `Category`, `Structure`, `StructureCell`, `Round`, `GameRound` (representation to be designed), `Poule`, `Place`, `QualifyGroup`/`QualifyRule`, `Game` (schedule view)
 3. **game details** — `Game` (including references to competition-scoped referee/field entries), `GamePlace`, `Score`, `Period`, events, statistics, lineups
 
 Design principles:
 
 - **Classes first** — the domain is defined as TypeScript classes with invariants.
 - **Logic separated from data classes** — standings calculation and structure generation are separate logic modules in ts-sports.
-- **All sports/games** — the model holds for every sport: against/together modes, team and individual, cyclic schedules.
+- **All sports/games** — variants distinguish head-to-head, performance comparison and field contests, independently of person/team entry. Competition formats support cyclic schedules and performance/history-based reassignment of temporary sides for individual competitors (see [Sport definition](Sport-definition)).
+- **Catalogue versus competition configuration** — administrators maintain sports and variants; a competition selects one or more variants. Next game-round generation belongs to ts-sports logic; generated game sides and assignments are retained as data.
+- **Scheduling boundary** — competition-format rules select upfront scheduling at the start of a structural Round or incremental assignment per GameRound (king-of-the-court). Both use ts-sports calculation logic; there is no separate planning subdomain.
 - **Immutable identifiers** — entities derive from an `Identifiable` base.
 - **Serialization boundary** — explicit mapping between domain classes and JSON (API + persistence).
 - **No framework imports** — the library compiles with plain `tsc`, is consumable by any TS/JS runtime and is **published as the ts-sports npm package**.
