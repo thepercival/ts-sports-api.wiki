@@ -25,9 +25,9 @@ The core entities, organised by the three subdomains. The ngx-sport / php-sports
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
-| `CompetitionReferee` | A competition-scoped referee assignment, linked to an association Referee when selected from reusable records (reference cardinality to be designed). Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable record directly. |
+| `CompetitionReferee` | An association's assignment of a Referee to a particular competition. Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable referee record directly. |
 | `CompetitionSport` | A sport configuration belonging to a competition. Proposed refinement: selects one SportVariant revision and retains validated effective rules so later catalogue edits cannot change existing competitions. |
-| `CompetitionField` | A competition field entry belonging to a `CompetitionSport` (e.g. name and priority), linked to an association FieldVenue when selected from reusable records (reference cardinality to be designed). Holds competition-specific category eligibility; games reference this entry, not the reusable venue directly. |
+| `CompetitionField` | An association's assignment of a FieldVenue to a particular competition, configured under a `CompetitionSport` (e.g. name and priority). Holds competition-specific category eligibility; games reference this assignment, not the reusable venue directly. |
 
 ### Association hierarchy and reusable resources
 
@@ -36,6 +36,7 @@ The core entities, organised by the three subdomains. The ngx-sport / php-sports
 - One consumer can have many associations. The hierarchy does not replace the application's responsibility for enforcing its own user/tenant usage boundaries.
 - The exact consumer-association ownership/access representation and parent-link cardinality remain to be designed; a hierarchy link must not be justified merely by two unrelated consumers both having access to an association.
 - `Association` → `Referee` and `Association` → `FieldVenue`: reusable association resources, separate from competition assignments.
+- **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. The association assigns its reusable referees and field venues to a particular competition through these entities; a reusable resource can have separate assignments in multiple competitions.
 - Parent/child relations do not automatically grant access to or inherit referees, venues, leagues or seasons. Any ancestor/child resource-sharing policy needs an explicit definition; same-consumer membership alone does not establish resource eligibility.
 - Reusable referee/venue references must satisfy the configured association access rules. Competition assignment and game validation continue to enforce competition ownership and category eligibility.
 
