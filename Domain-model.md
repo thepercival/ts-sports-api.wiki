@@ -6,7 +6,7 @@ The core entities, organised by the three subdomains. The ngx-sport / php-sports
 
 - **Data classes separated from logic** — the object classes hold data and invariants; calculations (standings, structure generation) are separate logic modules in the ts-sports library. ts-sports-api consumes and exposes this functionality.
 - **Must hold for all sports/games** — direct contests and performance comparison, team and individual entries, cyclic schedules (e.g. bridge/whist movements). The [Sport definition](Sport-definition) distinguishes `headToHead`, `performanceComparison` and `fieldContest` variants; this domain direction is agreed, while detailed schemas remain to be designed.
-- **Multi-tenant by association** — a *consumer* (system/app) is coupled to an `Association` and manages everything under it. Nothing outside an association can be created via the API.
+- **Association scope, not application tenancy** — a consumer application can use multiple Associations. The application tracks how each association is used and enforces its own user, tenant and usage boundaries; these are not defined by a one-consumer/one-association mapping. Association-scoped competition resources retain their owning association and must have consistent references.
 - **Administrator-managed sport catalogue** — an authorized administrator adds sports and variants on request; competition configuration selects existing variants. Catalogue administration is distinct from competition management. Shared versus association-owned catalogue scope remains an explicit design decision; the current ownership proposal must not be treated as a confirmed requirement.
 
 ## Subdomain 1 — organization
@@ -15,7 +15,7 @@ The core entities, organised by the three subdomains. The ngx-sport / php-sports
 |---|---|
 | `Sport` | An administrator-managed reusable definition of an activity (football, chess, etc.), not a fixed team/game-mode/scoring combination. Owns supported variants; catalogue ownership scope remains to be decided. See the [Sport definition](Sport-definition) for properties, rules and the example sports table. |
 | `SportVariant` | An administrator-managed reusable format of one sport: interaction mode, participation composition, result definition, outcome rules and optional standing defaults. Revision/schema details remain to be designed. |
-| `Association` | Governing organisation; the tenant boundary — each consumer is coupled to one association |
+| `Association` | Governing organisation and organizational scope for leagues/competitions. A consumer application can use multiple associations and is responsible for tracking their use within its own boundaries; an association is not inherently an application tenant. |
 | `League` | A named league within an association |
 | `Season` | A period (e.g. 2026/2027) |
 | `Competition` | League + season: the thing that is actually played. Selects one or more sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |

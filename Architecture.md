@@ -39,7 +39,7 @@ Design principles:
 
 ## ts-sports-api layer
 
-The REST backend depends on the ts-sports npm package. It handles transport, API validation, persistence and consumer/association authorization; sports-domain calculations remain in ts-sports.
+The REST backend depends on the ts-sports npm package. It handles transport, API validation, persistence and machine-to-machine authorization; sports-domain calculations remain in ts-sports. Consumer applications manage their own user/tenant usage boundaries across associations; the API validates association ownership and resource-reference consistency.
 
 - OpenAPI 3.x specification describing **all** endpoints — contract-first where possible.
 - Resource-oriented REST, aligned with common sports API conventions (see [Sports API standards](Sports-API-standards)).
@@ -49,7 +49,9 @@ The REST backend depends on the ts-sports npm package. It handles transport, API
 ## Security / APIM
 
 - No end users: only systems (**consumers**, ~5 sports-related applications) call the API.
-- A consumer is coupled to an `Association` and is authorized for everything under that association only.
+- A consumer application can use multiple Associations; there is no one-consumer/one-association restriction.
+- The application tracks how each association is used and enforces its own user, tenant and usage boundaries. Association ownership is an organizational scope, not automatically an application tenant.
+- Machine-to-machine authorization remains an API responsibility. Detailed consumer access rules are still to be designed and must not assume that authentication grants unrestricted access to every association.
 - Published behind Azure API Management, same pattern as fctoernooi-llm (`infra/gateway.bicep`).
 - Machine-to-machine auth through APIM subscription keys.
 - The backend itself is not publicly reachable except through APIM.

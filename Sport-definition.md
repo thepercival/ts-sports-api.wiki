@@ -38,7 +38,7 @@ The mode describes the unit of competition and outcome rules, not physical proxi
 | Property | Definition |
 |---|---|
 | `id` | Immutable identity of this sport definition. |
-| `associationId` (scope proposal) | Owner/tenant boundary under the association-owned catalogue option; shared catalogue ownership remains to be decided. |
+| `associationId` (scope proposal) | Organizational owner under the association-owned catalogue option, not an application tenant identifier; shared catalogue ownership remains to be decided. |
 | `code` | Stable machine-readable key, unique within its association; not a hard-coded enum of known sports. |
 | `name` | Human-readable name. |
 | `description` | What the activity means, including terminology that could otherwise be ambiguous. |
@@ -47,7 +47,7 @@ The mode describes the unit of competition and outcome rules, not physical proxi
 
 Sports and sport variants are configured by an authorized catalogue administrator, who can add definitions when requested. Competition configuration selects existing active variants; it does not create or redefine catalogue rules. Catalogue administration is a distinct capability, not automatically granted to every competition consumer.
 
-The current association-owned catalogue fields above are still a scope proposal. Whether administrators maintain one shared read-only catalogue for consumers or association-owned catalogues remains to be decided; a shared catalogue would require explicitly updating the association ownership/API rules. No cross-tenant write permission is implied.
+The current association-owned catalogue fields above are still a scope proposal. Whether administrators maintain one shared read-only catalogue for consumers or association-owned catalogues remains to be decided; a shared catalogue would require explicitly updating the catalogue ownership/API rules. An application may use multiple associations and manages its own usage boundaries; association ownership must not be interpreted as a one-application tenant restriction. No additional write permission is implied.
 
 ### SportVariant
 
