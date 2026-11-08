@@ -15,7 +15,9 @@ The core entities, organised by the three subdomains. The ngx-sport / php-sports
 |---|---|
 | `Sport` | An administrator-managed reusable definition of an activity (football, chess, etc.), not a fixed team/game-mode/scoring combination. Owns supported variants; catalogue ownership scope remains to be decided. See the [Sport definition](Sport-definition) for properties, rules and the example sports table. |
 | `SportVariant` | An administrator-managed reusable format of one sport: interaction mode, participation composition, result definition, outcome rules and optional standing defaults. Revision/schema details remain to be designed. |
-| `Association` | Governing organisation and organizational scope for leagues/competitions. A consumer application can use multiple associations and is responsible for tracking their use within its own boundaries; an association is not inherently an application tenant. |
+| `Association` | Governing organisation and organizational scope for leagues, seasons, referees and field venues. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
+| `Referee` | A reusable referee record belonging to an association, distinct from a referee's assignment to a particular competition. |
+| `FieldVenue` | A reusable named playing location (e.g. a pitch or court) belonging to an association, distinct from its competition-specific field configuration. Detailed location properties remain to be designed. |
 | `League` | A named league within an association |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
 | `Competition` | League + season: the thing that is actually played. Selects one or more sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
@@ -23,9 +25,19 @@ The core entities, organised by the three subdomains. The ngx-sport / php-sports
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
-| `CompetitionReferee` | A referee assignment belonging to a competition (e.g. initials, priority and optional contact/info), with the categories in which it may be used; games can reference it. |
+| `CompetitionReferee` | A competition-scoped referee assignment, linked to an association Referee when selected from reusable records (reference cardinality to be designed). Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable record directly. |
 | `CompetitionSport` | A sport configuration belonging to a competition. Proposed refinement: selects one SportVariant revision and retains validated effective rules so later catalogue edits cannot change existing competitions. |
-| `CompetitionField` | A competition field entry belonging to a `CompetitionSport` (e.g. name and priority), with the categories in which it may be used; games can reference it. This is a competition-scoped field entry, not necessarily a reusable venue entity. |
+| `CompetitionField` | A competition field entry belonging to a `CompetitionSport` (e.g. name and priority), linked to an association FieldVenue when selected from reusable records (reference cardinality to be designed). Holds competition-specific category eligibility; games reference this entry, not the reusable venue directly. |
+
+### Association hierarchy and reusable resources
+
+- An association may have a parent and/or child associations. A root has no parent; a leaf has no children.
+- **Confirmed constraint:** every parent/child relation must be within the same consumer application scope. Reject cross-consumer hierarchy links, self-parenting and cycles; validate the constraint when creating or changing a relation.
+- One consumer can have many associations. The hierarchy does not replace the application's responsibility for enforcing its own user/tenant usage boundaries.
+- The exact consumer-association ownership/access representation and parent-link cardinality remain to be designed; a hierarchy link must not be justified merely by two unrelated consumers both having access to an association.
+- `Association` → `Referee` and `Association` → `FieldVenue`: reusable association resources, separate from competition assignments.
+- Parent/child relations do not automatically grant access to or inherit referees, venues, leagues or seasons. Any ancestor/child resource-sharing policy needs an explicit definition; same-consumer membership alone does not establish resource eligibility.
+- Reusable referee/venue references must satisfy the configured association access rules. Competition assignment and game validation continue to enforce competition ownership and category eligibility.
 
 ### Competitor invariant
 

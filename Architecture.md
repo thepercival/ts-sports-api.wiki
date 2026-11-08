@@ -22,7 +22,7 @@
 
 Pure TypeScript classes, no framework dependencies, split into three subdomains (see [Domain model](Domain-model)):
 
-1. **organization** — `Sport`, `SportVariant`, `Association`, `League`, `Season`, `Competition`, `Competitor` (`TeamCompetitor` or `PersonCompetitor`), `Team`, `Person`, `CompetitionReferee`, `CompetitionSport`, `CompetitionField`
+1. **organization** — `Sport`, `SportVariant`, `Association` (parent/children), `Referee`, `FieldVenue`, `League`, `Season`, `Competition`, `Competitor` (`TeamCompetitor` or `PersonCompetitor`), `Team`, `Person`, `CompetitionReferee`, `CompetitionSport`, `CompetitionField`
 2. **structure** — `Category`, `Structure`, `StructureCell`, `Round`, `GameRound` (representation to be designed), `Poule`, `Place`, `QualifyGroup`/`QualifyRule`, `Game` (schedule view)
 3. **game details** — `Game` (including references to competition-scoped referee/field entries), `GamePlace`, `Score`, `Period`, events, statistics, lineups
 
@@ -51,6 +51,8 @@ The REST backend depends on the ts-sports npm package. It handles transport, API
 - No end users: only systems (**consumers**, ~5 sports-related applications) call the API.
 - A consumer application can use multiple Associations; there is no one-consumer/one-association restriction.
 - The application tracks how each association is used and enforces its own user, tenant and usage boundaries. Association ownership is an organizational scope, not automatically an application tenant.
+- Association parent/child relations must remain within the same consumer scope; the API must reject cross-consumer links, self-links and cycles. Hierarchy membership does not automatically grant resource access or inheritance.
+- Associations own reusable Referee and FieldVenue records; competition-specific assignments retain their own category eligibility and game references.
 - Machine-to-machine authorization remains an API responsibility. Detailed consumer access rules are still to be designed and must not assume that authentication grants unrestricted access to every association.
 - Published behind Azure API Management, same pattern as fctoernooi-llm (`infra/gateway.bicep`).
 - Machine-to-machine auth through APIM subscription keys.
