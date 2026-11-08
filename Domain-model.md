@@ -17,7 +17,7 @@ The core entities, organised by the three subdomains. The ngx-sport / php-sports
 | `SportVariant` | An administrator-managed reusable format of one sport: interaction mode, participation composition, result definition, outcome rules and optional standing defaults. Revision/schema details remain to be designed. |
 | `Association` | Governing organisation and organizational scope for leagues/competitions. A consumer application can use multiple associations and is responsible for tracking their use within its own boundaries; an association is not inherently an application tenant. |
 | `League` | A named league within an association |
-| `Season` | A period (e.g. 2026/2027) |
+| `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
 | `Competition` | League + season: the thing that is actually played. Selects one or more sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
 | `Competitor` | Abstract/shared contract for a participant entry in exactly one competition. Common capabilities include start location, name, presence and public/private information. |
 | `TeamCompetitor` | A competition entry that refers to a team. |
@@ -37,6 +37,8 @@ The existing php-sports model is useful prior art: it defines a shared `Competit
 
 ### Competition relationships
 
+- `Association` → `League` and `Association` → `Season`; each league and season belongs to exactly one association.
+- A `Competition` combines a league and a season from the same association. Reject league/season combinations from different associations; an identical season label does not make two associations' seasons the same entity.
 - `Competition` → `CompetitionReferee` (competition-scoped assignments).
 - `Competition` → `CompetitionReferee`, and `Competition` → `CompetitionSport` → `CompetitionField`; the same competition resources may be shared across multiple categories.
 - **Confirmed rule for ts-sports:** each `CompetitionField` and `CompetitionReferee` records which categories it is allowed to serve; game assignment must respect that category eligibility.
