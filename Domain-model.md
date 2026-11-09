@@ -35,14 +35,14 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 
 ### Association — agreed JSON properties
 
-| Property | JSON type | Definition |
-|---|---|---|
-| `id` | string | Immutable identity. |
-| `consumerId` | string | Owning consumer application; one consumer can own multiple associations. |
-| `name` | string | Required organization name. |
-| `description` | string or null | Optional explanation; null when absent. |
-| `parentId` | string or null | Reference to at most one parent Association; null for a root. |
-| `isArchived` | boolean | Defaults to false; archiving preserves existing references. |
+| Property | JSON type | Required | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | Nonempty; length maximum undecided | Immutable identity. |
+| `consumerId` | string | Yes | No | Nonempty; length maximum undecided | Owning consumer application; one consumer can own multiple associations. |
+| `name` | string | Yes | No | 2 / 40 | Organization name; not whitespace-only. PHP length limits. |
+| `description` | string or null | Yes | Yes | Non-null: 1 / 50 | Optional explanation; null when absent. PHP normalizes empty description to null. |
+| `parentId` | string or null | Yes | Yes | Non-null: nonempty; length maximum undecided | Reference to at most one parent Association; null for a root. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; archiving preserves existing references. |
 
 **Required versus nullable:** all six properties must be present in a complete Association JSON representation. Only `description` and `parentId` may be null; `name` must not be empty or whitespace-only. A nullable property is not an omitted property. Create/update request requirements, identifier generation and server-applied defaults will be defined separately in the API contract; the complete representation does not prescribe those request shapes.
 
@@ -63,13 +63,13 @@ Children are queried through their `parentId`; do not store a duplicate `childre
 
 A reusable referee record belonging to exactly one Association.
 
-| Property | JSON type | Required in complete JSON | Nullable | Definition |
-|---|---|---|---|---|
-| `id` | string | Yes | No | Immutable identity. |
-| `associationId` | string | Yes | No | Reference to the owning Association. |
-| `name` | string | Yes | No | Display name; must not be empty or whitespace-only. |
-| `initials` | string or null | Yes | Yes | Optional short label; null when absent. |
-| `isArchived` | boolean | Yes | No | Defaults to false; archiving preserves existing references. |
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | Nonempty; length maximum undecided | Immutable identity. |
+| `associationId` | string | Yes | No | Nonempty; length maximum undecided | Reference to the owning Association. |
+| `name` | string | Yes | No | 1 / 30 | Display name; must not be empty or whitespace-only. PHP length limits. |
+| `initials` | string or null | Yes | Yes | Non-null: 1 / 3 | Optional short label; null when absent. PHP length limits. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; archiving preserves existing references. |
 
 ```json
 {
@@ -82,6 +82,8 @@ A reusable referee record belonging to exactly one Association.
 ```
 
 Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
+
+Length values above follow PHP declarations as requested. Byte-versus-Unicode length semantics, restrictive legacy name/initial patterns and missing limits are explicitly reviewed under [validation limits](Sport-definition#validation-limits-php-reference-and-review-findings); no arbitrary limits are implied for fields without a PHP equivalent.
 
 ### Association hierarchy and reusable resources
 

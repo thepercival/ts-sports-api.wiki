@@ -37,12 +37,12 @@ The property walkthrough supersedes earlier property proposals on this page. The
 
 ### Sport
 
-| Property | JSON type | Definition |
-|---|---|---|
-| `id` | string | Immutable identity; remains unchanged when renamed. |
-| `name` | string | Required human-readable name. |
-| `description` | string or null | Clarifies the activity; null when absent. |
-| `isArchived` | boolean | Defaults to false; true prevents new selection without breaking existing competition references. |
+| Property | JSON type | Required | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | Nonempty; length maximum not yet defined | Immutable identity; remains unchanged when renamed. |
+| `name` | string | Yes | No | 3 / 30 | Human-readable name; not whitespace-only. Limits from PHP Sport. |
+| `description` | string or null | Yes | Yes | Not yet defined | Clarifies the activity; null when absent. PHP Sport has no corresponding field/limits. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; true prevents new selection without breaking existing competition references. |
 
 No `code`, `associationId`, `defaultVariantId`, interaction mode, team size or scoring fields on Sport. A SportVariant references its Sport through `sportId`; do not store circular object references or duplicate the variants collection on Sport.
 
@@ -63,15 +63,15 @@ The catalogue is shared and administrator-managed, rather than duplicated per as
 
 A `SportVariant` is a reusable, named ruleset for playing a sport in a particular format. It belongs to exactly one `Sport`. A sport has one or more variants before it can be selected for competition use.
 
-| Property | JSON type | Definition |
-|---|---|---|
-| `id` | string | Immutable variant identity. |
-| `sportId` | string | Reference to exactly one Sport, not a nested Sport object. |
-| `name` | string | Required human-readable format name. |
-| `description` | string or null | Explains this format; null when absent. |
-| `isArchived` | boolean | Defaults to false; prevents new selection when true while preserving existing use. |
-| `interactionMode` | string enum | `headToHead`, `performanceComparison` or `fieldContest`. |
-| `participation` | object | Competitor kind and legal game composition, as defined below. |
+| Property | JSON type | Required | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | Nonempty; length maximum not yet defined | Immutable variant identity. |
+| `sportId` | string | Yes | No | Nonempty; length maximum not yet defined | Reference to exactly one Sport, not a nested Sport object. |
+| `name` | string | Yes | No | Nonblank; length limits not yet defined | Human-readable format name; no corresponding named PHP variant field. |
+| `description` | string or null | Yes | Yes | Not yet defined | Explains this format; null when absent. No corresponding PHP variant field. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; prevents new selection when true while preserving existing use. |
+| `interactionMode` | string enum | Yes | No | Exactly one of the three defined values | `headToHead`, `performanceComparison` or `fieldContest`. |
+| `participation` | object | Yes | No | Mode-specific fields below | Competitor kind and legal game composition. |
 
 Scoring/outcome rules belong to the variant, but their properties are not agreed yet. Earlier suggested `resultDefinition`, `outcomeRules` and `defaultStandingRules` remain conceptual responsibilities, not finalized JSON fields. Likewise, the earlier `revision`/`status` lifecycle schema is not an approved property set; historical rule stability still needs a concrete mechanism.
 
@@ -85,12 +85,12 @@ Scoring/outcome rules belong to the variant, but their properties are not agreed
 
 Agreed participation fields:
 
-| Field | Meaning |
-|---|---|
-| `competitorKind` | `person` or `team`, consistent with the competition's homogeneous competitor collection. |
-| `competitorsPerSide` | Required positive integer for `headToHead`: exact number of competition entries on each of its two sides. Absent in the other modes. |
-| `minCompetitorsPerGame` | Required positive integer for `performanceComparison` and `fieldContest`: minimum permitted by the sport rules. Absent in `headToHead`. |
-| `maxCompetitorsPerGame` | Required positive integer or null for `performanceComparison` and `fieldContest`: maximum permitted by the sport rules; null means no sport-rule maximum. Must be at least the minimum when non-null. Absent in `headToHead`. |
+| Field | JSON type | Required | Nullable | Minimum / maximum |
+|---|---|---|---|---|
+| `competitorKind` | string enum | All modes | No | Exactly `person` or `team`, consistent with the competition's homogeneous competitor collection. |
+| `competitorsPerSide` | integer | Head-to-head only; absent otherwise | No | Minimum 1; exact count on each of two sides. No generic sport-rule maximum. |
+| `minCompetitorsPerGame` | integer | Performance comparison / field contest only; absent otherwise | No | Minimum 1; maximum must not exceed non-null `maxCompetitorsPerGame`. |
+| `maxCompetitorsPerGame` | integer or null | Performance comparison / field contest only; absent otherwise | Yes | When non-null: at least `minCompetitorsPerGame`. No generic sport-rule maximum; null means no sport-rule maximum. |
 
 **These bounds are sport-rule limits only, not scheduling targets or venue capacities.** Competition configuration chooses actual group/heat sizes within those bounds and available capacity. Do not invent a sport-rule maximum when the sport has none.
 
@@ -122,6 +122,20 @@ For a performance-comparison variant without a sport-rule maximum, the participa
 ```
 
 JSON conventions: use string identifiers and references, plain objects/arrays and explicit null for absent nullable values. JSON has no undefined. Class methods and validation are code, not JSON properties; serialization must avoid circular references.
+
+All properties in the Sport/SportVariant tables are required in their complete JSON representations. Participation fields are required only for their applicable mode; fields for other modes are absent, not null. Create/update request shapes and generated/defaulted values remain a separate API-contract decision.
+
+### Validation limits: PHP reference and review findings
+
+Per the property walkthrough, reuse corresponding PHP limits where they exist, not arbitrary new numbers. Sources: [PHP Sport](https://github.com/thepercival/php-sports/blob/db1065e7f7a134b37da99cf7b70d8705d2841048/domain/Sport.php#L19), [Association](https://github.com/thepercival/php-sports/blob/db1065e7f7a134b37da99cf7b70d8705d2841048/domain/Association.php#L33), [CompetitionReferee](https://github.com/thepercival/php-sports/blob/db1065e7f7a134b37da99cf7b70d8705d2841048/domain/Competition/CompetitionReferee.php#L23), and [Against variant](https://github.com/thepercival/php-sports-helpers/blob/310bda4f7bf68f4bfa81b2b97656473df27fb9bc/domain/Sport/Variant/Against.php#L18).
+
+- Sport name: 3–30; Association name: 2–40, description maximum 50; Referee name: 1–30, initials: 1–3 when non-null. Referee limits come from the old competition-assignment class because a reusable PHP Referee does not exist.
+- PHP provides no corresponding Sport description, named variant name/description, string-ID length limits or generic count maximum. These limits remain explicitly undecided, rather than borrowing unrelated constants. Sport's unit-name constants are not variant-name limits.
+- PHP uses `strlen`, which counts bytes, not Unicode characters. Keep the numeric limits, but deciding byte length versus Unicode code-point length and trimming behavior is still required before implementation/OpenAPI; do not silently assume they are equivalent.
+- Referee's PHP name regex excludes accented letters/apostrophes and its error text describes different allowed characters. This is unsuitable as an automatic restriction for international names; only its numeric length limits are carried over here. Initials' ASCII-alphanumeric restriction also needs explicit review.
+- Association's 50-length description and Referee's 30-length name / 3-length initials may be restrictive. They are retained as requested; any increase needs an explicit decision.
+- PHP allows unequal home/away counts; the agreed single `competitorsPerSide` expresses equal sides. Unequal-side support is not silently migrated.
+- JSON/TypeScript integer safety needs a technical validation rule separately from sport-rule maxima. Do not equate null (no sport-rule maximum) with acceptance of numerically imprecise values.
 
 Examples:
 
@@ -190,7 +204,7 @@ Shared admin-managed catalogue
 
 Association
   └─ Competition (one competitor kind)
-       └─ CompetitionSport (selected variant revision + effective rules)
+       └─ CompetitionSport (selected variant + effective rules)
             ├─ CompetitionField
             └─ Game
                  ├─ GamePlace (entry participation; side when head-to-head)
