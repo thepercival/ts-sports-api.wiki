@@ -44,6 +44,8 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `parentId` | string or null | Reference to at most one parent Association; null for a root. |
 | `isArchived` | boolean | Defaults to false; archiving preserves existing references. |
 
+**Required versus nullable:** all six properties must be present in a complete Association JSON representation. Only `description` and `parentId` may be null; `name` must not be empty or whitespace-only. A nullable property is not an omitted property. Create/update request requirements, identifier generation and server-applied defaults will be defined separately in the API contract; the complete representation does not prescribe those request shapes.
+
 ```json
 {
   "id": "association-padelclub",
