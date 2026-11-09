@@ -163,6 +163,38 @@ Business rules:
 - Do not store a duplicate competitions collection; Competition references its League.
 - Complete JSON requirements are distinct from create/update request shapes, which remain to be designed.
 
+### Season — agreed JSON properties
+
+A calendar period belonging to exactly one Association, reusable across that association's leagues through their Competition editions.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `associationId` | string | Yes | No | 1 / 128; no whitespace | Owning Association. |
+| `name` | string | Yes | No | 2 / 60 | Season name; trimmed and counted in Unicode code points. |
+| `startDate` | string, YYYY-MM-DD | Yes | No | Valid calendar date; year 0001–9999 | Inclusive first day. |
+| `endDate` | string, YYYY-MM-DD | Yes | No | Valid calendar date; year 0001–9999; at least startDate | Inclusive last day. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves existing editions and prevents new Competition editions when archived. |
+
+```json
+{
+  "id": "season-spring-2027",
+  "associationId": "association-padelclub",
+  "name": "Voorjaarsseizoen 2027",
+  "startDate": "2027-01-01",
+  "endDate": "2027-06-30",
+  "isArchived": false
+}
+```
+
+Business rules:
+
+- Start and end are inclusive calendar dates, without time-of-day or timezone. A one-day season is allowed; no separate minimum or maximum duration is imposed.
+- A Competition's League and Season must belong to the same Association.
+- No duplicate competitions collection; Competition references its Season.
+- Names cannot be empty or whitespace-only. The agreed 2–60 limit intentionally expands PHP's 2–9 to support descriptive season names.
+- Complete JSON requirements are distinct from create/update request shapes, which remain to be designed.
+
 ### Association hierarchy and reusable resources
 
 - An association may have a parent and/or child associations. A root has no parent; a leaf has no children.
