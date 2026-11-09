@@ -33,12 +33,36 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 
 **Agreed variant participation rules:** head-to-head uses an exact `competitorsPerSide` count. Performance comparison and field contests use `minCompetitorsPerGame` / `maxCompetitorsPerGame` solely as sport-rule limits; a null maximum means no sport-rule maximum. Competition configuration sets actual group sizes within those limits and resource capacity. See the [JSON properties and examples](Sport-definition#3-agreed-properties-and-rule-definitions).
 
+### Association — agreed JSON properties
+
+| Property | JSON type | Definition |
+|---|---|---|
+| `id` | string | Immutable identity. |
+| `consumerId` | string | Owning consumer application; one consumer can own multiple associations. |
+| `name` | string | Required organization name. |
+| `description` | string or null | Optional explanation; null when absent. |
+| `parentId` | string or null | Reference to at most one parent Association; null for a root. |
+| `isArchived` | boolean | Defaults to false; archiving preserves existing references. |
+
+```json
+{
+  "id": "association-padelclub",
+  "consumerId": "consumer-tournament-app",
+  "name": "Padelclub Zwolle",
+  "description": null,
+  "parentId": null,
+  "isArchived": false
+}
+```
+
+Children are queried through their `parentId`; do not store a duplicate `childrenIds` collection. Leagues, seasons, referees and field venues reference their association through `associationId`, rather than duplicating their collections on Association. JSON contains identifiers, not circular object references.
+
 ### Association hierarchy and reusable resources
 
 - An association may have a parent and/or child associations. A root has no parent; a leaf has no children.
 - **Confirmed constraint:** every parent/child relation must be within the same consumer application scope. Reject cross-consumer hierarchy links, self-parenting and cycles; validate the constraint when creating or changing a relation.
 - One consumer can have many associations. The hierarchy does not replace the application's responsibility for enforcing its own user/tenant usage boundaries.
-- The exact consumer-association ownership/access representation and parent-link cardinality remain to be designed; a hierarchy link must not be justified merely by two unrelated consumers both having access to an association.
+- **Agreed ownership:** each Association has exactly one `consumerId` and at most one `parentId`. A parent and child must have equal `consumerId` values. Validate this invariant on changes to either ownership or parent references, including existing children; access by two consumers is not ownership.
 - `Association` → `Referee` and `Association` → `FieldVenue`: reusable association resources, separate from competition assignments.
 - **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. The association assigns its reusable referees and field venues to a particular competition through these entities; a reusable resource can have separate assignments in multiple competitions.
 - Parent/child relations do not automatically grant access to or inherit referees, venues, leagues or seasons. Any ancestor/child resource-sharing policy needs an explicit definition; same-consumer membership alone does not establish resource eligibility.
