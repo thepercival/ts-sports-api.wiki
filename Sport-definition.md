@@ -135,7 +135,7 @@ Per the property walkthrough, reuse corresponding PHP limits where they exist, n
 - Referee's PHP name regex excludes accented letters/apostrophes and its error text describes different allowed characters. This is unsuitable as an automatic restriction for international names; only its numeric length limits are carried over here. Initials' ASCII-alphanumeric restriction also needs explicit review.
 - Association's 50-length description and Referee's 30-length name / 3-length initials may be restrictive. They are retained as requested; any increase needs an explicit decision.
 - PHP allows unequal home/away counts; the agreed single `competitorsPerSide` expresses equal sides. Unequal-side support is not silently migrated.
-- JSON/TypeScript integer safety needs a technical validation rule separately from sport-rule maxima. Do not equate null (no sport-rule maximum) with acceptance of numerically imprecise values.
+- **Agreed numeric safety:** every supplied competitor count must be an integer from 1 through 9,007,199,254,740,991 (`Number.MAX_SAFE_INTEGER`). Derived count totals must also be safe integers; for head-to-head this includes `2 * competitorsPerSide`, so its largest technically valid per-side value is 4,503,599,627,370,495. Reject unsafe counts/totals explicitly. This is a technical representation constraint, not a sport-rule maximum, scheduling target or extra JSON property. Null still means no sport-rule maximum for `maxCompetitorsPerGame`.
 
 Examples:
 
