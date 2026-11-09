@@ -2,6 +2,8 @@
 
 The core entities, organised by the three subdomains. The ngx-sport / php-sports domain is supporting prior art, not a binding specification; subject to refinement during design. This page is an entity overview, not yet a complete definition of every entity. Detailed definitions are developed entity by entity, starting with the [Sport definition proposal](Sport-definition).
 
+See the [Entity and property migration inventory](Entity-property-inventory) for the PHP/TypeScript property comparison, source names, deprecation evidence and provisional migration decisions. Review the inventory before implementing the new ts-sports classes; later each entity will link to its library definition, with OpenAPI derived after schema/serialization decisions.
+
 ## Design principles
 
 - **Data classes separated from logic** — the object classes hold data and invariants; calculations (standings, structure generation) are separate logic modules in the ts-sports library. ts-sports-api consumes and exposes this functionality.

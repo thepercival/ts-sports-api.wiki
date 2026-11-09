@@ -40,6 +40,7 @@ See [Storage](Storage): local & dev on the external MongoDB at `db.cdkdev.nl` (o
 - [Storage](Storage) — database strategy per environment
 - [Existing Sports API Approaches](Sports-API-standards) — informational research only; no external standard is adopted
 - [Domain model](Domain-model) — the core entities and their relations
+- [Entity and property migration inventory](Entity-property-inventory) — PHP/ngx-sport properties, naming and deprecation evidence; temporary reference for the entity-by-entity walkthrough before implementing ts-sports classes
 - [Sport definition](Sport-definition) — agreed sport/variant direction, interaction modes, administration, dynamic partners and an example sports catalogue; detailed schemas/API contract still to be designed
 
 ## Status
