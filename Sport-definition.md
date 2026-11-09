@@ -39,9 +39,9 @@ The property walkthrough supersedes earlier property proposals on this page. The
 
 | Property | JSON type | Required | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
-| `id` | string | Yes | No | Nonempty; length maximum not yet defined | Immutable identity; remains unchanged when renamed. |
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity; remains unchanged when renamed. |
 | `name` | string | Yes | No | 3 / 30 | Human-readable name; not whitespace-only. Limits from PHP Sport. |
-| `description` | string or null | Yes | Yes | Not yet defined | Clarifies the activity; null when absent. PHP Sport has no corresponding field/limits. |
+| `description` | string or null | Yes | Yes | Non-null: 1 / 500 | Clarifies the activity; null when absent. Agreed new limit, not a PHP constraint. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; true prevents new selection without breaking existing competition references. |
 
 No `code`, `associationId`, `defaultVariantId`, interaction mode, team size or scoring fields on Sport. A SportVariant references its Sport through `sportId`; do not store circular object references or duplicate the variants collection on Sport.
@@ -65,10 +65,10 @@ A `SportVariant` is a reusable, named ruleset for playing a sport in a particula
 
 | Property | JSON type | Required | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
-| `id` | string | Yes | No | Nonempty; length maximum not yet defined | Immutable variant identity. |
-| `sportId` | string | Yes | No | Nonempty; length maximum not yet defined | Reference to exactly one Sport, not a nested Sport object. |
-| `name` | string | Yes | No | Nonblank; length limits not yet defined | Human-readable format name; no corresponding named PHP variant field. |
-| `description` | string or null | Yes | Yes | Not yet defined | Explains this format; null when absent. No corresponding PHP variant field. |
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable variant identity. |
+| `sportId` | string | Yes | No | 1 / 128; no whitespace | Reference to exactly one Sport, not a nested Sport object. |
+| `name` | string | Yes | No | 3 / 60 | Human-readable format name; agreed new limit. |
+| `description` | string or null | Yes | Yes | Non-null: 1 / 500 | Explains this format; null when absent. Agreed new limit. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; prevents new selection when true while preserving existing use. |
 | `interactionMode` | string enum | Yes | No | Exactly one of the three defined values | `headToHead`, `performanceComparison` or `fieldContest`. |
 | `participation` | object | Yes | No | Mode-specific fields below | Competitor kind and legal game composition. |
@@ -130,8 +130,8 @@ All properties in the Sport/SportVariant tables are required in their complete J
 Per the property walkthrough, reuse corresponding PHP limits where they exist, not arbitrary new numbers. Sources: [PHP Sport](https://github.com/thepercival/php-sports/blob/db1065e7f7a134b37da99cf7b70d8705d2841048/domain/Sport.php#L19), [Association](https://github.com/thepercival/php-sports/blob/db1065e7f7a134b37da99cf7b70d8705d2841048/domain/Association.php#L33), [CompetitionReferee](https://github.com/thepercival/php-sports/blob/db1065e7f7a134b37da99cf7b70d8705d2841048/domain/Competition/CompetitionReferee.php#L23), and [Against variant](https://github.com/thepercival/php-sports-helpers/blob/310bda4f7bf68f4bfa81b2b97656473df27fb9bc/domain/Sport/Variant/Against.php#L18).
 
 - Sport name: 3–30; Association name: 2–40, description maximum 50; Referee name: 1–30, initials: 1–3 when non-null. Referee limits come from the old competition-assignment class because a reusable PHP Referee does not exist.
-- PHP provides no corresponding Sport description, named variant name/description, string-ID length limits or generic count maximum. These limits remain explicitly undecided, rather than borrowing unrelated constants. Sport's unit-name constants are not variant-name limits.
-- PHP uses `strlen`, which counts bytes, not Unicode characters. Keep the numeric limits, but deciding byte length versus Unicode code-point length and trimming behavior is still required before implementation/OpenAPI; do not silently assume they are equivalent.
+- PHP provides no corresponding Sport description, named variant name/description, string-ID length limits or generic count maximum. The walkthrough agreed new limits: all string IDs/references 1–128 without whitespace; SportVariant name 3–60; Sport/SportVariant descriptions null or 1–500. No UUID format is required. Sport's unit-name constants are not variant-name limits.
+- **Agreed text semantics:** trim surrounding whitespace from human-readable text before validation and count Unicode code points, not PHP `strlen` bytes or JavaScript UTF-16 code units. Empty/whitespace-only optional text is invalid as a supplied string; use null. IDs/references must contain no whitespace and are not silently trimmed or rewritten. Apply these semantics consistently to Sport, SportVariant, Association and Referee. Existing PHP numeric text limits remain unchanged, but their Unicode behavior intentionally differs.
 - Referee's PHP name regex excludes accented letters/apostrophes and its error text describes different allowed characters. This is unsuitable as an automatic restriction for international names; only its numeric length limits are carried over here. Initials' ASCII-alphanumeric restriction also needs explicit review.
 - Association's 50-length description and Referee's 30-length name / 3-length initials may be restrictive. They are retained as requested; any increase needs an explicit decision.
 - PHP allows unequal home/away counts; the agreed single `competitorsPerSide` expresses equal sides. Unequal-side support is not silently migrated.
