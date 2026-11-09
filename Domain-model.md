@@ -19,7 +19,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `SportVariant` | An administrator-managed reusable format of one sport: interaction mode, participation composition, result definition, outcome rules and optional standing defaults. Revision/schema details remain to be designed. |
 | `Association` | Governing organisation and organizational scope for leagues, seasons, referees and field venues. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
 | `Referee` | A reusable referee record belonging to an association, distinct from a referee's assignment to a particular competition. |
-| `FieldVenue` | A reusable named playing location (e.g. a pitch or court) belonging to an association, distinct from its competition-specific field configuration. Detailed location properties remain to be designed. |
+| `FieldVenue` | A reusable playing unit (e.g. a pitch or court) belonging to an association, with a name, optional short name/description and optional WGS84 coordinates. Distinct from its competition-specific field assignment; see agreed properties below. |
 | `League` | A named league within an association |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
 | `Competition` | League + season: the thing that is actually played. Selects one or more sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
@@ -29,7 +29,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
 | `CompetitionReferee` | An association's assignment of a Referee to a particular competition. Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable referee record directly. |
 | `CompetitionSport` | A sport configuration belonging to a competition. Proposed refinement: selects one SportVariant revision and retains validated effective rules so later catalogue edits cannot change existing competitions. |
-| `CompetitionField` | An association's assignment of a FieldVenue to a particular competition, configured under a `CompetitionSport` (e.g. name and priority). Holds competition-specific category eligibility; games reference this assignment, not the reusable venue directly. |
+| `CompetitionField` | An association's assignment of a FieldVenue under exactly one `CompetitionSport`, and therefore exactly one selected SportVariant within that competition. One CompetitionSport can have multiple CompetitionFields. Holds competition-specific priority and category eligibility; games reference this assignment, not the reusable venue directly. |
 
 **Agreed variant participation rules:** head-to-head uses an exact `competitorsPerSide` count. Performance comparison and field contests use `minCompetitorsPerGame` / `maxCompetitorsPerGame` solely as sport-rule limits; a null maximum means no sport-rule maximum. Competition configuration sets actual group sizes within those limits and resource capacity. See the [JSON properties and examples](Sport-definition#3-agreed-properties-and-rule-definitions).
 
@@ -84,6 +84,50 @@ A reusable referee record belonging to exactly one Association.
 Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
 
 Name/description/initial length values above follow PHP declarations as requested. All string IDs/references are 1–128 characters without whitespace. Human-readable text is trimmed before validation and lengths count Unicode code points; optional empty text must be represented by null, not an empty string. See [validation limits](Sport-definition#validation-limits-php-reference-and-review-findings) for the agreed text and numeric semantics.
+
+### FieldVenue — agreed JSON properties
+
+A reusable playing unit (pitch, court, etc.) belonging to exactly one Association, not an entire sports complex.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `associationId` | string | Yes | No | 1 / 128; no whitespace | Owning Association. |
+| `name` | string | Yes | No | 1 / 60 | Human-readable location name. |
+| `shortName` | string or null | Yes | Yes | Non-null: 1 / 3 | Short display label, e.g. P1; null when absent. |
+| `description` | string or null | Yes | Yes | Non-null: 1 / 500 | Explanation; null when absent. |
+| `coordinates` | object or null | Yes | Yes | Coordinate bounds below | WGS84 position; null when absent. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves existing references when archived. |
+
+Human-readable text is trimmed and lengths count Unicode code points; empty/whitespace-only optional strings must instead be null. The 60-character name limit intentionally differs from legacy CompetitionField's 3-character field label. The short-name character pattern is not restricted to Referee initials; only its text/length constraints are agreed.
+
+When coordinates is non-null, both fields are required, non-null, finite JSON numbers:
+
+| Property | JSON type | Minimum | Maximum |
+|---|---|---|---|
+| `latitude` | number | -90 | 90 |
+| `longitude` | number | -180 | 180 |
+
+No altitude or fixed rounding is required. Explicit field names avoid latitude/longitude ordering ambiguity.
+
+```json
+{
+  "id": "venue-court-1",
+  "associationId": "association-padelclub",
+  "name": "Padelcourt 1",
+  "shortName": "P1",
+  "description": null,
+  "coordinates": {
+    "latitude": 52.5168,
+    "longitude": 6.083
+  },
+  "isArchived": false
+}
+```
+
+FieldVenue has no fixed sport reference. Its CompetitionField assignment references exactly one `competitionSportId` (not a list or a direct catalogue sportVariantId); that CompetitionSport identifies the selected variant and owning competition. Games must use a CompetitionField matching their CompetitionSport and category eligibility. This is many-to-one from CompetitionField to CompetitionSport, not a restriction to one field per variant. Priority and eligibility remain assignment properties. The complete CompetitionField property walkthrough is still pending.
+
+If a physical FieldVenue has multiple competition assignments, those assignments do not create additional physical capacity: scheduling must prevent overlapping exclusive use of the same venue.
 
 ### Association hierarchy and reusable resources
 
