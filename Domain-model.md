@@ -67,8 +67,8 @@ A reusable referee record belonging to exactly one Association.
 |---|---|---|---|---|---|
 | `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
 | `associationId` | string | Yes | No | 1 / 128; no whitespace | Reference to the owning Association. |
-| `name` | string | Yes | No | 1 / 30 | Display name; must not be empty or whitespace-only. PHP length limits. |
-| `initials` | string or null | Yes | Yes | Non-null: 1 / 3 | Optional short label; null when absent. PHP length limits. |
+| `name` | string | Yes | No | 1 / 30 | Unicode display name; not whitespace-only. No legacy ASCII-only regex. |
+| `initials` | string or null | Yes | Yes | Non-null: 1 / 3 | Unicode letters and numbers only; no periods/spaces after trimming. Null when absent. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; archiving preserves existing references. |
 
 ```json
@@ -83,7 +83,7 @@ A reusable referee record belonging to exactly one Association.
 
 Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
 
-Name/description/initial length values above follow PHP declarations as requested. All string IDs/references are 1–128 characters without whitespace. Human-readable text is trimmed before validation and lengths count Unicode code points; optional empty text must be represented by null, not an empty string. See [validation limits](Sport-definition#validation-limits-php-reference-and-review-findings) for agreed semantics and remaining legacy name/initial-pattern questions.
+Name/description/initial length values above follow PHP declarations as requested. All string IDs/references are 1–128 characters without whitespace. Human-readable text is trimmed before validation and lengths count Unicode code points; optional empty text must be represented by null, not an empty string. See [validation limits](Sport-definition#validation-limits-php-reference-and-review-findings) for the agreed text and numeric semantics.
 
 ### Association hierarchy and reusable resources
 
