@@ -59,6 +59,30 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 
 Children are queried through their `parentId`; do not store a duplicate `childrenIds` collection. Leagues, seasons, referees and field venues reference their association through `associationId`, rather than duplicating their collections on Association. JSON contains identifiers, not circular object references.
 
+### Referee — agreed JSON properties
+
+A reusable referee record belonging to exactly one Association.
+
+| Property | JSON type | Required in complete JSON | Nullable | Definition |
+|---|---|---|---|---|
+| `id` | string | Yes | No | Immutable identity. |
+| `associationId` | string | Yes | No | Reference to the owning Association. |
+| `name` | string | Yes | No | Display name; must not be empty or whitespace-only. |
+| `initials` | string or null | Yes | Yes | Optional short label; null when absent. |
+| `isArchived` | boolean | Yes | No | Defaults to false; archiving preserves existing references. |
+
+```json
+{
+  "id": "referee-123",
+  "associationId": "association-padelclub",
+  "name": "Scheidsrechter A",
+  "initials": null,
+  "isArchived": false
+}
+```
+
+Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
+
 ### Association hierarchy and reusable resources
 
 - An association may have a parent and/or child associations. A root has no parent; a leaf has no children.
