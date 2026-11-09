@@ -212,7 +212,7 @@ Association
 ```
 
 - `CompetitionSport` selects exactly one variant belonging to its selected sport and keeps the effective rules for this competition. A revision reference is a possible historical-stability mechanism, not yet an agreed JSON property.
-- A competition selects one or more active sport variants, represented by one or more `CompetitionSport` configurations. These may be variants of the same sport or different sports; no new Sport or SportVariant is created by that selection.
+- League defines the set of Sports through `sportIds`. A competition selects one or more non-archived sport variants through `CompetitionSport`, covering every League sport without introducing another sport. These may be variants of the same sport or different League sports; no new Sport or SportVariant is created by that selection. A different set of sports requires a new League; League does not store variant IDs.
 - Variant defaults are copied into an explicit effective configuration. Competition overrides are allowed only within constraints declared by the variant; a different interaction mode or competitor kind requires another variant, not an arbitrary override.
 - Existing competitions must not change when an administrator edits a reusable definition. Immutable revisions plus retained effective configuration are a possible implementation; the concrete versioning/provenance schema still needs review.
 - Each game selects exactly one `CompetitionSport`; scheduling, entry validation and result processing use that selection consistently.

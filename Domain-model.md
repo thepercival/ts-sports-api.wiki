@@ -20,7 +20,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `Association` | Governing organisation and organizational scope for leagues, seasons, referees and field venues. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
 | `Referee` | A reusable referee record belonging to an association, distinct from a referee's assignment to a particular competition. |
 | `FieldVenue` | A reusable playing unit (e.g. a pitch or court) belonging to an association, with a name, optional short name/description and optional WGS84 coordinates. Distinct from its competition-specific field assignment; see agreed properties below. |
-| `League` | A named league within an association |
+| `League` | A named recurring competition series within one association. Defines one or more Sports; changing the set of sports requires a new League. Each Competition selects variants of those sports. |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
 | `Competition` | League + season: the thing that is actually played. Selects one or more sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
 | `Competitor` | Abstract/shared contract for a participant entry in exactly one competition. Common capabilities include start location, name, presence and public/private information. |
@@ -128,6 +128,40 @@ No altitude or fixed rounding is required. Explicit field names avoid latitude/l
 FieldVenue has no fixed sport reference. Its CompetitionField assignment references exactly one `competitionSportId` (not a list or a direct catalogue sportVariantId); that CompetitionSport identifies the selected variant and owning competition. Games must use a CompetitionField matching their CompetitionSport and category eligibility. This is many-to-one from CompetitionField to CompetitionSport, not a restriction to one field per variant. Priority and eligibility remain assignment properties. The complete CompetitionField property walkthrough is still pending.
 
 If a physical FieldVenue has multiple competition assignments, those assignments do not create additional physical capacity: scheduling must prevent overlapping exclusive use of the same venue.
+
+### League — agreed JSON properties
+
+A named competition series within one Association; a Competition is its edition in a Season. This also supports multi-sport formats such as combined events and traditional Dutch games (oud-Hollandse spelen).
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `associationId` | string | Yes | No | 1 / 128; no whitespace | Owning Association. |
+| `name` | string | Yes | No | 3 / 60 | Series name; PHP League length limits. |
+| `shortName` | string or null | Yes | Yes | Non-null: 1 / 7 | Short display name; PHP abbreviation length limit, renamed consistently. |
+| `sportIds` | array of strings | Yes | No | At least 1 unique ID; no fixed business maximum | Each ID is 1–128 without whitespace and references a catalogue Sport, not SportVariant. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves existing editions and prevents new Competition editions when archived. |
+
+```json
+{
+  "id": "league-clubavond",
+  "associationId": "association-padelclub",
+  "name": "Vrijdagavondcompetitie",
+  "shortName": "Vrijdag",
+  "sportIds": ["sport-padel"],
+  "isArchived": false
+}
+```
+
+Business rules:
+
+- Exactly one owning Association. No `seasonId`: the same League can have editions in multiple Seasons through Competition.
+- Trim human-readable text and count Unicode code points; reject empty/whitespace-only strings and use null for an absent shortName.
+- League fixes the set of sports, not their variants. Competition selects SportVariants through CompetitionSport, with at least one selected variant for each League sport and no variants from sports outside that set.
+- A different set of sports (including adding or removing a sport) means creating another League, not changing the sports of the existing series or one of its Competition editions. Array ordering does not change set membership.
+- Do not add a `sportVariantIds` property to League. Variant selection remains competition-specific; additional variant-continuity restrictions have not been agreed.
+- Do not store a duplicate competitions collection; Competition references its League.
+- Complete JSON requirements are distinct from create/update request shapes, which remain to be designed.
 
 ### Association hierarchy and reusable resources
 
