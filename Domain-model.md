@@ -9,13 +9,13 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 - **Data classes separated from logic** — the object classes hold data and invariants; calculations (standings, structure generation) are separate logic modules in the ts-sports library. ts-sports-api consumes and exposes this functionality.
 - **Must hold for all sports/games** — direct contests and performance comparison, team and individual entries, cyclic schedules (e.g. bridge/whist movements). The [Sport definition](Sport-definition) distinguishes `headToHead`, `performanceComparison` and `fieldContest` variants; this domain direction is agreed, while detailed schemas remain to be designed.
 - **Association scope, not application tenancy** — a consumer application can use multiple Associations. The application tracks how each association is used and enforces its own user, tenant and usage boundaries; these are not defined by a one-consumer/one-association mapping. Association-scoped competition resources retain their owning association and must have consistent references.
-- **Administrator-managed sport catalogue** — an authorized administrator adds sports and variants on request; competition configuration selects existing variants. Catalogue administration is distinct from competition management. Shared versus association-owned catalogue scope remains an explicit design decision; the current ownership proposal must not be treated as a confirmed requirement.
+- **Shared administrator-managed sport catalogue** — an authorized administrator adds sports and variants on request; competition configuration selects existing variants. Sports/variants are not association-owned. Catalogue administration is distinct from competition management.
 
 ## Subdomain 1 — organization
 
 | Entity | Description |
 |---|---|
-| `Sport` | An administrator-managed reusable definition of an activity (football, chess, etc.), not a fixed team/game-mode/scoring combination. Owns supported variants; catalogue ownership scope remains to be decided. See the [Sport definition](Sport-definition) for properties, rules and the example sports table. |
+| `Sport` | A shared administrator-managed activity definition. Agreed JSON properties: `id`, `name`, nullable `description`, `isArchived`. No association ownership or gameplay configuration; see the [Sport definition](Sport-definition). |
 | `SportVariant` | An administrator-managed reusable format of one sport: interaction mode, participation composition, result definition, outcome rules and optional standing defaults. Revision/schema details remain to be designed. |
 | `Association` | Governing organisation and organizational scope for leagues, seasons, referees and field venues. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
 | `Referee` | A reusable referee record belonging to an association, distinct from a referee's assignment to a particular competition. |
@@ -30,6 +30,8 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `CompetitionReferee` | An association's assignment of a Referee to a particular competition. Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable referee record directly. |
 | `CompetitionSport` | A sport configuration belonging to a competition. Proposed refinement: selects one SportVariant revision and retains validated effective rules so later catalogue edits cannot change existing competitions. |
 | `CompetitionField` | An association's assignment of a FieldVenue to a particular competition, configured under a `CompetitionSport` (e.g. name and priority). Holds competition-specific category eligibility; games reference this assignment, not the reusable venue directly. |
+
+**Agreed variant participation rules:** head-to-head uses an exact `competitorsPerSide` count. Performance comparison and field contests use `minCompetitorsPerGame` / `maxCompetitorsPerGame` solely as sport-rule limits; a null maximum means no sport-rule maximum. Competition configuration sets actual group sizes within those limits and resource capacity. See the [JSON properties and examples](Sport-definition#3-agreed-properties-and-rule-definitions).
 
 ### Association hierarchy and reusable resources
 

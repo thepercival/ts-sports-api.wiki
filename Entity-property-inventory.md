@@ -4,6 +4,8 @@
 
 **Agreed workflow:** inventory first, then review each entity's name, properties, invariants and migration disposition together. Implement approved TypeScript classes in the separate `ts-sports` library, intended locally at `/home/coen/Workspaces/fctoernooi-cloud/ts-sports`. Later add a library-source link for each entity so the wiki does not become a competing copy of its property definitions. OpenAPI derivation follows the class/schema and serialization decisions, not the other way around.
 
+**Walkthrough update (2026-11-09):** the agreed [Sport/SportVariant properties and participation rules](Sport-definition#3-agreed-properties-and-rule-definitions) supersede earlier provisional target suggestions in this inventory. In particular, Sport has four JSON properties, the catalogue is shared, and participation uses `competitorsPerSide` or sport-rule-only `minCompetitorsPerGame` / `maxCompetitorsPerGame`. Legacy-source observations below remain historical evidence, not target requirements.
+
 ## Evidence, versions and limits
 
 | Source | Inspected reference | Evidence links |

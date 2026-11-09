@@ -31,38 +31,49 @@ The family is a descriptive grouping, not a second configurable flag: `headToHea
 
 The mode describes the unit of competition and outcome rules, not physical proximity or the observed number of starters. A field-contest race remains a field contest when only two starters actually participate. Two long-track skaters sharing a heat may still have their times compared with the whole event, rather than deciding a two-sided match. Four padel players form two opposing sides, not four mutually opposing entries.
 
-## 3. Proposed entities and rule definitions
+## 3. Agreed properties and rule definitions
+
+The property walkthrough supersedes earlier property proposals on this page. The agreed fields below are JSON-friendly; scoring/rule schemas and team-roster details remain to be reviewed.
 
 ### Sport
 
-| Property | Definition |
-|---|---|
-| `id` | Immutable identity of this sport definition. |
-| `associationId` (scope proposal) | Organizational owner under the association-owned catalogue option, not an application tenant identifier; shared catalogue ownership remains to be decided. |
-| `code` | Stable machine-readable key, unique within its association; not a hard-coded enum of known sports. |
-| `name` | Human-readable name. |
-| `description` | What the activity means, including terminology that could otherwise be ambiguous. |
-| `status` | `active` or `archived`; archiving prevents new selection without destroying history. |
-| `defaultVariantId` | Optional convenience default pointing to an active variant of this sport. It does not restrict the other supported variants. |
+| Property | JSON type | Definition |
+|---|---|---|
+| `id` | string | Immutable identity; remains unchanged when renamed. |
+| `name` | string | Required human-readable name. |
+| `description` | string or null | Clarifies the activity; null when absent. |
+| `isArchived` | boolean | Defaults to false; true prevents new selection without breaking existing competition references. |
+
+No `code`, `associationId`, `defaultVariantId`, interaction mode, team size or scoring fields on Sport. A SportVariant references its Sport through `sportId`; do not store circular object references or duplicate the variants collection on Sport.
+
+```json
+{
+  "id": "sport-padel",
+  "name": "Padel",
+  "description": null,
+  "isArchived": false
+}
+```
 
 Sports and sport variants are configured by an authorized catalogue administrator, who can add definitions when requested. Competition configuration selects existing active variants; it does not create or redefine catalogue rules. Catalogue administration is a distinct capability, not automatically granted to every competition consumer.
 
-The current association-owned catalogue fields above are still a scope proposal. Whether administrators maintain one shared read-only catalogue for consumers or association-owned catalogues remains to be decided; a shared catalogue would require explicitly updating the catalogue ownership/API rules. An application may use multiple associations and manages its own usage boundaries; association ownership must not be interpreted as a one-application tenant restriction. No additional write permission is implied.
+The catalogue is shared and administrator-managed, rather than duplicated per association. Associations select catalogue variants for their competitions; catalogue records do not belong to an association. Catalogue write authorization is distinct from consumer access to competition resources.
 
 ### SportVariant
 
 A `SportVariant` is a reusable, named ruleset for playing a sport in a particular format. It belongs to exactly one `Sport`. A sport has one or more variants before it can be selected for competition use.
 
-| Property | Definition |
-|---|---|
-| `id`, `sportId` | Immutable variant identity and owning sport. |
-| `code`, `name`, `description` | Stable key unique within the sport, display name and precise description of this format. |
-| `revision`, `status` | Rules revision and `draft`, `active` or `archived` lifecycle. |
-| `interactionMode` | One of the three modes defined above. |
-| `participation` | Entry kind, game-side composition and, where relevant, team roster rules. |
-| `resultDefinition` | What results are recorded, with units, precision and phases/attempts. |
-| `outcomeRules` | How a game's results determine its winner, positions, ties and exceptional outcomes. |
-| `defaultStandingRules` | Optional defaults for comparing/aggregating results across games. |
+| Property | JSON type | Definition |
+|---|---|---|
+| `id` | string | Immutable variant identity. |
+| `sportId` | string | Reference to exactly one Sport, not a nested Sport object. |
+| `name` | string | Required human-readable format name. |
+| `description` | string or null | Explains this format; null when absent. |
+| `isArchived` | boolean | Defaults to false; prevents new selection when true while preserving existing use. |
+| `interactionMode` | string enum | `headToHead`, `performanceComparison` or `fieldContest`. |
+| `participation` | object | Competitor kind and legal game composition, as defined below. |
+
+Scoring/outcome rules belong to the variant, but their properties are not agreed yet. Earlier suggested `resultDefinition`, `outcomeRules` and `defaultStandingRules` remain conceptual responsibilities, not finalized JSON fields. Likewise, the earlier `revision`/`status` lifecycle schema is not an approved property set; historical rule stability still needs a concrete mechanism.
 
 `participation`, `resultDefinition`, `outcomeRules` and `defaultStandingRules` are rule/value definitions, not necessarily separately persisted entities. They must select supported, validated ts-sports calculation strategies; administrators cannot supply executable code or arbitrary formulas.
 
@@ -72,15 +83,45 @@ A `SportVariant` is a reusable, named ruleset for playing a sport in a particula
 - **Side**: an opposing unit in a head-to-head game, containing one or more entries. Its membership belongs to that game; it is not automatically a persistent `Team`.
 - **Player/roster member**: a person playing for a team entry. Roster size is not the number of competitor places.
 
-Proposed participation fields:
+Agreed participation fields:
 
 | Field | Meaning |
 |---|---|
 | `competitorKind` | `person` or `team`, consistent with the competition's homogeneous competitor collection. |
-| `entriesPerSide` | Required bounds for each of the two sides in `headToHead`; absent in the other modes. |
-| `entriesPerGame` | Required bounds for `performanceComparison` and `fieldContest`; absent in `headToHead`, where the side counts determine the total. |
-| `playersPerTeamInPlay` | Optional bounds for active players per team entry; distinct from the registered roster and absent for person entries. |
-| `rosterSize` | Optional registered team size bounds, where a roster is supported. |
+| `competitorsPerSide` | Required positive integer for `headToHead`: exact number of competition entries on each of its two sides. Absent in the other modes. |
+| `minCompetitorsPerGame` | Required positive integer for `performanceComparison` and `fieldContest`: minimum permitted by the sport rules. Absent in `headToHead`. |
+| `maxCompetitorsPerGame` | Required positive integer or null for `performanceComparison` and `fieldContest`: maximum permitted by the sport rules; null means no sport-rule maximum. Must be at least the minimum when non-null. Absent in `headToHead`. |
+
+**These bounds are sport-rule limits only, not scheduling targets or venue capacities.** Competition configuration chooses actual group/heat sizes within those bounds and available capacity. Do not invent a sport-rule maximum when the sport has none.
+
+Competitors are competition entries, not necessarily individual players. Football has one TeamCompetitor per side; individual-entry padel doubles has two PersonCompetitors per side. Team player counts and registered roster limits are separate concerns; their exact JSON fields remain to be reviewed.
+
+```json
+{
+  "id": "variant-padel-individual-doubles",
+  "sportId": "sport-padel",
+  "name": "Doubles - individual entry",
+  "description": null,
+  "isArchived": false,
+  "interactionMode": "headToHead",
+  "participation": {
+    "competitorKind": "person",
+    "competitorsPerSide": 2
+  }
+}
+```
+
+For a performance-comparison variant without a sport-rule maximum, the participation object could be:
+
+```json
+{
+  "competitorKind": "person",
+  "minCompetitorsPerGame": 1,
+  "maxCompetitorsPerGame": null
+}
+```
+
+JSON conventions: use string identifiers and references, plain objects/arrays and explicit null for absent nullable values. JSON has no undefined. Class methods and validation are code, not JSON properties; serialization must avoid circular references.
 
 Examples:
 
@@ -143,9 +184,11 @@ These are starter definitions, not exhaustive governing-body rules. Numbers and 
 ## 5. CompetitionSport and game relationships
 
 ```text
+Shared admin-managed catalogue
+  Sport
+    └─ SportVariant (reusable definition)
+
 Association
-  ├─ Sport
-  │    └─ SportVariant (versioned reusable definition)
   └─ Competition (one competitor kind)
        └─ CompetitionSport (selected variant revision + effective rules)
             ├─ CompetitionField
@@ -154,10 +197,10 @@ Association
                  └─ recorded results
 ```
 
-- `CompetitionSport` selects exactly one variant revision belonging to its selected sport, and keeps the effective participation/result/outcome/standing rules for this competition.
+- `CompetitionSport` selects exactly one variant belonging to its selected sport and keeps the effective rules for this competition. A revision reference is a possible historical-stability mechanism, not yet an agreed JSON property.
 - A competition selects one or more active sport variants, represented by one or more `CompetitionSport` configurations. These may be variants of the same sport or different sports; no new Sport or SportVariant is created by that selection.
 - Variant defaults are copied into an explicit effective configuration. Competition overrides are allowed only within constraints declared by the variant; a different interaction mode or competitor kind requires another variant, not an arbitrary override.
-- Existing competitions must not change when an administrator edits a reusable definition. Use immutable activated revisions plus a retained effective configuration. Keep the variant identity and revision for provenance.
+- Existing competitions must not change when an administrator edits a reusable definition. Immutable revisions plus retained effective configuration are a possible implementation; the concrete versioning/provenance schema still needs review.
 - Each game selects exactly one `CompetitionSport`; scheduling, entry validation and result processing use that selection consistently.
 - Head-to-head games validate two sides and their entry counts; performance-comparison and field-contest games validate their own entry counts and per-entry results. A place cannot appear twice in the same game.
 - Scheduling policies such as round-robin, knockout, games-per-entry, heats and cyclic partner rotation are separate from interaction mode. "All in one game" is a scheduling choice, not sufficient to identify a race versus independent performance.
@@ -203,14 +246,14 @@ Confirmed responsibilities:
 
 Detailed lifecycle workflow (schema still to be designed):
 
-1. Create an association-owned Sport with an unambiguous name and description.
-2. Add a draft variant, choosing interaction mode and participation composition.
+1. Create a shared catalogue Sport with an unambiguous name and optional description.
+2. Add a variant, choosing interaction mode and participation composition.
 3. Define result measurements, game outcome rules and optional standing defaults.
-4. Validate the complete definition before activation; only active revisions can be selected for new competition configurations.
-5. Create a CompetitionSport with its selected revision and validated effective rules.
-6. Make rule changes as new revisions; archive definitions instead of deleting anything referenced by competitions.
+4. Validate the complete definition before making it selectable; archived sports/variants cannot be selected for new competition configurations.
+5. Create a CompetitionSport with its selected variant and validated effective rules.
+6. Preserve historical rules when editing definitions (versioning mechanism still to be designed); archive definitions instead of deleting anything referenced by competitions.
 
-Validation must reject incompatible combinations with explicit errors: team roster rules on person entries, opposing-side settings on performance-comparison/field-contest formats, undefined time units, unsupported calculation strategies, and a variant whose competitor kind conflicts with its competition. Under the current association-owned catalogue proposal, referenced sports/variants must belong to the same association as the competition.
+Validation must reject incompatible combinations with explicit errors: team roster rules on person entries, opposing-side settings on performance-comparison/field-contest formats, invalid competitor counts/bounds, undefined time units, unsupported calculation strategies, and a variant whose competitor kind conflicts with its competition. Catalogue references are shared, not restricted by association ownership.
 
 A competition rules change requires an explicit validated operation, not automatic default propagation. Once games/results exist, it must either be rejected or follow a deliberate migration/revalidation workflow; it must never silently reinterpret history.
 
@@ -236,7 +279,7 @@ These sources support the examples, not an authoritative three-mode domain stand
 
 ## 8. Discussion points before implementation
 
-- Confirm shared versus association-owned catalogue scope and the corresponding administration/API authorization boundary.
+- Define detailed authorization for shared catalogue administration and consumer selection.
 - Confirm catalogue naming, especially sjoelen/table shuffleboard, field/ice hockey, and Formula 1 versus motorsport.
 - Decide which initial variants and calculation strategies are required first. Catalogue examples are not a claim that every governing-body ruleset is already supported.
 - Specify the initial king-of-the-court and ladder policies, including performance/history inputs and partner reassignment constraints. Individual-entry dynamic doubles is a confirmed requirement.
