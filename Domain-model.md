@@ -273,6 +273,34 @@ Each variant additionally requires one participant reference:
 - `privateInfo` must never be exposed in public API views. The table describes the complete domain representation; public representations omit it, and authorization/serialization rules for private data and create/update requests remain to be designed.
 - A competitor can be created before placement. Whether and how start location relates to Category, Poule and Place remains open; do not assume the legacy category/poule/place numbers are agreed JSON fields.
 
+### Team — agreed JSON properties
+
+A reusable team belonging to one Association. It participates in competitions through separate TeamCompetitor entries.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `associationId` | string | Yes | No | 1 / 128; no whitespace | Owning Association. |
+| `name` | string | Yes | No | 2 / 30 | Team name; PHP length limits. |
+| `shortName` | string or null | Yes | Yes | Non-null: 1 / 3 | Short display name; PHP abbreviation length limit. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves historical references and prevents new participation when archived. |
+
+```json
+{
+  "id": "team-padel-1",
+  "associationId": "association-padelclub",
+  "name": "Padelteam Zwolle",
+  "shortName": "PZ",
+  "isArchived": false
+}
+```
+
+- Trim human-readable text and count Unicode code points; use null for an absent shortName.
+- A Team may participate in multiple competitions through separate TeamCompetitors. Temporary doubles sides made from individual competitors are game sides, not persistent Teams.
+- `countryCode` is not included for now; revisit if needed for country teams.
+- **Team membership remains open:** the user requested clarification of how Person-to-Team membership and its representation would work. Do not treat a separate membership entity, its dates, or whether members may be included in API responses as an approved design.
+- Required fields above describe the complete JSON representation; create/update request shapes remain to be designed.
+
 ### Competitor invariant
 
 A competition has exactly one competitor kind: either `TeamCompetitor` entries or `PersonCompetitor` entries, never a mixture. Both variants implement the shared `Competitor` contract; the specific participant reference is the variant-specific part.
