@@ -27,6 +27,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
+| `PlayerPeriod` | A person's membership of a Team during a period, with required start and end dates. A Team may have multiple PlayerPeriods; each refers to one Person. Detailed properties and date rules remain to be reviewed. |
 | `CompetitionReferee` | An association's assignment of a Referee to a particular competition. Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable referee record directly. |
 | `CompetitionSport` | A sport configuration belonging to a competition. Proposed refinement: selects one SportVariant revision and retains validated effective rules so later catalogue edits cannot change existing competitions. |
 | `CompetitionField` | An association's assignment of a FieldVenue under exactly one `CompetitionSport`, and therefore exactly one selected SportVariant within that competition. One CompetitionSport can have multiple CompetitionFields. Holds competition-specific priority and category eligibility; games reference this assignment, not the reusable venue directly. |
@@ -298,7 +299,7 @@ A reusable team belonging to one Association. It participates in competitions th
 - Trim human-readable text and count Unicode code points; use null for an absent shortName.
 - A Team may participate in multiple competitions through separate TeamCompetitors. Temporary doubles sides made from individual competitors are game sides, not persistent Teams.
 - `countryCode` is not included for now; revisit if needed for country teams.
-- **Team membership remains open:** the user requested clarification of how Person-to-Team membership and its representation would work. Do not treat a separate membership entity, its dates, or whether members may be included in API responses as an approved design.
+- **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required start date and end date. Periods preserve team-membership history. The exact JSON properties, date format, inclusivity, overlap policy and nested-versus-separate response representation remain to be reviewed.
 - Required fields above describe the complete JSON representation; create/update request shapes remain to be designed.
 
 ### Competitor invariant
