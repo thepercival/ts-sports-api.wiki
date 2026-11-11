@@ -299,15 +299,39 @@ A reusable team belonging to one Association. It participates in competitions th
 - Trim human-readable text and count Unicode code points; use null for an absent shortName.
 - A Team may participate in multiple competitions through separate TeamCompetitors. Temporary doubles sides made from individual competitors are game sides, not persistent Teams.
 - `countryCode` is not included for now; revisit if needed for country teams.
-- **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required start date and end date. Periods preserve team-membership history. Periods for the same person-team pair must not overlap. The full property schema, inclusivity, cross-team overlap and nested-versus-separate response representation remain to be reviewed.
+- **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required start date and end date. Periods preserve team-membership history. Periods for the same person-team pair must not overlap. Cross-team overlap and nested-versus-separate response representation remain to be reviewed.
 - Required fields above describe the complete JSON representation; create/update request shapes remain to be designed.
 
-### PlayerPeriod — confirmed business rules
+### PlayerPeriod — agreed JSON properties
+
+A period during which a Person plays for a Team.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `teamId` | string | Yes | No | 1 / 128; no whitespace | Team reference. |
+| `personId` | string | Yes | No | 1 / 128; no whitespace | Person reference. |
+| `startDate` | string, YYYY-MM-DD | Yes | No | Valid calendar date; year 0001–9999 | Inclusive first day. |
+| `endDate` | string, YYYY-MM-DD | Yes | No | Valid calendar date; year 0001–9999; at least startDate | Inclusive last day. |
+
+```json
+{
+  "id": "player-period-123",
+  "teamId": "team-padel-1",
+  "personId": "person-456",
+  "startDate": "2026-08-01",
+  "endDate": "2027-07-31"
+}
+```
+
+Business rules:
 
 - Each PlayerPeriod links one Team and one Person and has a required start date and end date, preserving team-membership history.
-- PlayerPeriods for the **same Person and Team** must not overlap. Enforce this when creating or changing a period.
+- Dates are inclusive; a one-day period is allowed. No timezone or time-of-day is stored.
+- PlayerPeriods for the **same Person and Team** must not overlap. Because endpoints are inclusive, a shared boundary date overlaps; adjacent periods must start at least one calendar day after the previous end. Enforce this when creating or changing a period.
+- A team change uses a new PlayerPeriod; retain the earlier period. No `isArchived` property; the end date determines when membership ends.
 - Whether a Person may have overlapping periods with **different teams** remains open. Do not infer a cross-team restriction from the same-pair rule.
-- The proposed JSON property names, date representation, inclusivity and one-day-period semantics remain to be confirmed in the property walkthrough.
+- No fixed sport, shirt number or position properties are defined here. Complete JSON versus create/update request shapes and nested-versus-separate responses remain separate API-contract decisions.
 
 ### Competitor invariant
 
