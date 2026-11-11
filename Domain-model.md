@@ -195,6 +195,36 @@ Business rules:
 - Names cannot be empty or whitespace-only. The agreed 2–60 limit intentionally expands PHP's 2–9 to support descriptive season names.
 - Complete JSON requirements are distinct from create/update request shapes, which remain to be designed.
 
+### Competition — property walkthrough
+
+A Competition is an edition of a League in a Season. The following complete JSON properties are agreed, except that the precise meaning and lifecycle of `startDateTime` remain open for discussion.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `leagueId` | string | Yes | No | 1 / 128; no whitespace | League reference. |
+| `seasonId` | string | Yes | No | 1 / 128; no whitespace | Season reference. |
+| `competitorKind` | string enum | Yes | No | `person` or `team` | All competitor entries in the competition have this kind. |
+| `startDateTime` | string or null | Yes | Yes | Valid date-time with timezone when non-null | Optional proposed start; precise meaning, relation to season dates and game start times still to be decided. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false. |
+
+```json
+{
+  "id": "competition-clubavond-2027",
+  "leagueId": "league-clubavond",
+  "seasonId": "season-spring-2027",
+  "competitorKind": "person",
+  "startDateTime": null,
+  "isArchived": false
+}
+```
+
+- League and Season belong to the same Association. The competition's display name is derived from League and Season, rather than duplicated in the competition record.
+- CompetitionSport records belong to the competition; each selects a SportVariant and contains its competition-specific configuration. The selected variants are obtained via those records, not stored a second time as a `sportVariantIds` list on Competition. API responses may later provide a derived or nested representation; transport shape does not decide persistence.
+- The League's sports must all be represented by the competition's selected variants, with no variants of other sports. All competitors have the competition's one kind.
+- No general 3–40 competitor limit is adopted from PHP. Additional game and sport-rule restrictions remain applicable.
+- Review Competition, Season and Game start-time meanings together; do not assume they are identical or enforce a season-bound rule before that decision. Complete JSON versus create/update request shapes also remain separate API-contract decisions.
+
 ### Association hierarchy and reusable resources
 
 - An association may have a parent and/or child associations. A root has no parent; a leaf has no children.
