@@ -299,8 +299,15 @@ A reusable team belonging to one Association. It participates in competitions th
 - Trim human-readable text and count Unicode code points; use null for an absent shortName.
 - A Team may participate in multiple competitions through separate TeamCompetitors. Temporary doubles sides made from individual competitors are game sides, not persistent Teams.
 - `countryCode` is not included for now; revisit if needed for country teams.
-- **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required start date and end date. Periods preserve team-membership history. The exact JSON properties, date format, inclusivity, overlap policy and nested-versus-separate response representation remain to be reviewed.
+- **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required start date and end date. Periods preserve team-membership history. Periods for the same person-team pair must not overlap. The full property schema, inclusivity, cross-team overlap and nested-versus-separate response representation remain to be reviewed.
 - Required fields above describe the complete JSON representation; create/update request shapes remain to be designed.
+
+### PlayerPeriod — confirmed business rules
+
+- Each PlayerPeriod links one Team and one Person and has a required start date and end date, preserving team-membership history.
+- PlayerPeriods for the **same Person and Team** must not overlap. Enforce this when creating or changing a period.
+- Whether a Person may have overlapping periods with **different teams** remains open. Do not infer a cross-team restriction from the same-pair rule.
+- The proposed JSON property names, date representation, inclusivity and one-day-period semantics remain to be confirmed in the property walkthrough.
 
 ### Competitor invariant
 
