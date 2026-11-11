@@ -23,7 +23,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `League` | A named recurring competition series within one association. Defines one or more Sports; changing the set of sports requires a new League. Each Competition selects variants of those sports. |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
 | `Competition` | League + season: the thing that is actually played. Selects one or more sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
-| `Competitor` | Abstract/shared contract for a participant entry in exactly one competition. Common capabilities include start location, name, presence and public/private information. |
+| `Competitor` | Shared contract for a person or team entry in exactly one competition, with presence and public/private information. Name is derived; start-location representation remains open. |
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
@@ -235,6 +235,43 @@ A Competition is an edition of a League in a Season. The following complete JSON
 - **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. The association assigns its reusable referees and field venues to a particular competition through these entities; a reusable resource can have separate assignments in multiple competitions.
 - Parent/child relations do not automatically grant access to or inherit referees, venues, leagues or seasons. Any ancestor/child resource-sharing policy needs an explicit definition; same-consumer membership alone does not establish resource eligibility.
 - Reusable referee/venue references must satisfy the configured association access rules. Competition assignment and game validation continue to enforce competition ownership and category eligibility.
+
+### Competitor — agreed JSON properties
+
+A Competitor is a Person or Team entry in exactly one Competition. The same person or team may have separate entries in different competitions.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable entry identity. |
+| `competitionId` | string | Yes | No | 1 / 128; no whitespace | Owning Competition. |
+| `kind` | string enum | Yes | No | `person` or `team` | Must match Competition.competitorKind. |
+| `isPresent` | boolean | Yes | No | false or true | Presence, default false. |
+| `publicInfo` | string or null | Yes | Yes | Non-null: 1 / 200 | Optional public information. |
+| `privateInfo` | string or null | Yes | Yes | Non-null: 1 / 200 | Optional private information. |
+
+Each variant additionally requires one participant reference:
+
+| Variant | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum |
+|---|---|---|---|---|---|
+| PersonCompetitor | `personId` | string | Yes | No | 1 / 128; no whitespace |
+| TeamCompetitor | `teamId` | string | Yes | No | 1 / 128; no whitespace |
+
+```json
+{
+  "id": "competitor-123",
+  "competitionId": "competition-clubavond-2027",
+  "kind": "person",
+  "personId": "person-456",
+  "isPresent": false,
+  "publicInfo": null,
+  "privateInfo": null
+}
+```
+
+- A PersonCompetitor has `personId` and no `teamId`; a TeamCompetitor has `teamId` and no `personId`. Name is derived from the referenced participant.
+- Trim information text and count Unicode code points; use null rather than empty/whitespace-only text. The 200-character maximum follows PHP.
+- `privateInfo` must never be exposed in public API views. The table describes the complete domain representation; public representations omit it, and authorization/serialization rules for private data and create/update requests remain to be designed.
+- A competitor can be created before placement. Whether and how start location relates to Category, Poule and Place remains open; do not assume the legacy category/poule/place numbers are agreed JSON fields.
 
 ### Competitor invariant
 
