@@ -18,7 +18,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `Sport` | A shared administrator-managed activity definition. Agreed JSON properties: `id`, `name`, nullable `description`, `isArchived`. No association ownership or gameplay configuration; see the [Sport definition](Sport-definition). |
 | `SportVariant` | An administrator-managed reusable format of one sport: interaction mode, participation composition, result definition, outcome rules and optional standing defaults. Revision/schema details remain to be designed. |
 | `Association` | Governing organisation and organizational scope for leagues, seasons, referees and field venues. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
-| `Referee` | A reusable referee record belonging to an association, distinct from a referee's assignment to a particular competition. |
+| `Referee` | An association-specific referee role referencing a Person, distinct from its assignment to a particular competition. |
 | `FieldVenue` | A reusable playing unit (e.g. a pitch or court) belonging to an association, with a name, optional short name/description and optional WGS84 coordinates. Distinct from its competition-specific field assignment; see agreed properties below. |
 | `League` | A named recurring competition series within one association. Defines one or more Sports; changing the set of sports requires a new League. Each Competition selects variants of those sports. |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
@@ -62,13 +62,13 @@ Children are queried through their `parentId`; do not store a duplicate `childre
 
 ### Referee — agreed JSON properties
 
-A reusable referee record belonging to exactly one Association.
+An association-specific referee role for a Person, reusable across that association's competitions.
 
 | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
 | `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
 | `associationId` | string | Yes | No | 1 / 128; no whitespace | Reference to the owning Association. |
-| `name` | string | Yes | No | 1 / 30 | Unicode display name; not whitespace-only. No legacy ASCII-only regex. |
+| `personId` | string | Yes | No | 1 / 128; no whitespace | Required reference to the Person holding this referee role. |
 | `initials` | string or null | Yes | Yes | Non-null: 1 / 3 | Unicode letters and numbers only; no periods/spaces after trimming. Null when absent. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; archiving preserves existing references. |
 
@@ -76,17 +76,19 @@ A reusable referee record belonging to exactly one Association.
 {
   "id": "referee-123",
   "associationId": "association-padelclub",
-  "name": "Scheidsrechter A",
+  "personId": "person-456",
   "initials": null,
   "isArchived": false
 }
 ```
 
+The referee's name is derived from Person; Referee does not duplicate name fields or date of birth. A person can be both a player and a referee. Archiving this association role preserves its history without archiving the Person or the person's player participation.
+
 Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
 
 **Confirmed assignment rule:** a CompetitionReferee can only assign a Referee whose `associationId` matches the Association of the Competition's League and Season. Parent/child relationships do not override this rule. The complete CompetitionReferee JSON schema, priority semantics and empty category-list behavior are still being reviewed.
 
-Name/description/initial length values above follow PHP declarations as requested. All string IDs/references are 1–128 characters without whitespace. Human-readable text is trimmed before validation and lengths count Unicode code points; optional empty text must be represented by null, not an empty string. See [validation limits](Sport-definition#validation-limits-php-reference-and-review-findings) for the agreed text and numeric semantics.
+Initial length values above follow PHP declarations as requested. All string IDs/references are 1–128 characters without whitespace. Human-readable text is trimmed before validation and lengths count Unicode code points; optional empty text must be represented by null, not an empty string. See [validation limits](Sport-definition#validation-limits-php-reference-and-review-findings) for the agreed text and numeric semantics.
 
 ### FieldVenue — agreed JSON properties
 
