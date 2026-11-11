@@ -302,6 +302,36 @@ A reusable team belonging to one Association. It participates in competitions th
 - **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required start date and end date. Periods preserve team-membership history. Periods for the same person-team pair must not overlap. Cross-team overlap and nested-versus-separate response representation remain to be reviewed.
 - Required fields above describe the complete JSON representation; create/update request shapes remain to be designed.
 
+### Person — agreed JSON properties
+
+A person who can participate individually through PersonCompetitor or be linked to a Team through PlayerPeriod.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `firstName` | string | Yes | No | 1 / 50 | First name. |
+| `nameInsertion` | string or null | Yes | Yes | Non-null: 1 / 10 | Optional name insertion; null when absent. |
+| `lastName` | string | Yes | No | 1 / 50 | Last name. |
+| `dateOfBirth` | string, YYYY-MM-DD, or null | Yes | Yes | Valid calendar date; year 0001–9999 | Optional date of birth; null when absent. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves existing references. |
+
+```json
+{
+  "id": "person-456",
+  "firstName": "Sam",
+  "nameInsertion": "van",
+  "lastName": "Dijk",
+  "dateOfBirth": null,
+  "isArchived": false
+}
+```
+
+- Trim human-readable text and count Unicode code points; optional empty/whitespace-only text must be null. Name lengths retain PHP maxima, but the minimum for first and last names is intentionally reduced from 2 to 1.
+- Derive the full name instead of storing a second `name` property.
+- Date of birth is optional personal information; API authorization and public/private serialization must be designed before exposing it.
+- Whether a Person is owned by or reusable across associations remains undecided. No `associationId` is added until that decision; absence of the field does not imply unrestricted cross-association access.
+- PlayerPeriods link people to teams; PersonCompetitor represents individual competition entry. Complete JSON versus create/update request shapes remains a separate API-contract decision.
+
 ### PlayerPeriod — agreed JSON properties
 
 A period during which a Person plays for a Team.
