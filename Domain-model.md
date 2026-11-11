@@ -84,6 +84,8 @@ A reusable referee record belonging to exactly one Association.
 
 Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
 
+**Confirmed assignment rule:** a CompetitionReferee can only assign a Referee whose `associationId` matches the Association of the Competition's League and Season. Parent/child relationships do not override this rule. The complete CompetitionReferee JSON schema, priority semantics and empty category-list behavior are still being reviewed.
+
 Name/description/initial length values above follow PHP declarations as requested. All string IDs/references are 1–128 characters without whitespace. Human-readable text is trimmed before validation and lengths count Unicode code points; optional empty text must be represented by null, not an empty string. See [validation limits](Sport-definition#validation-limits-php-reference-and-review-findings) for the agreed text and numeric semantics.
 
 ### FieldVenue — agreed JSON properties
@@ -234,7 +236,7 @@ A Competition is an edition of a League in a Season. The following complete JSON
 - **Agreed ownership:** each Association has exactly one `consumerId` and at most one `parentId`. A parent and child must have equal `consumerId` values. Validate this invariant on changes to either ownership or parent references, including existing children; access by two consumers is not ownership.
 - `Association` → `Referee` and `Association` → `FieldVenue`: reusable association resources, separate from competition assignments.
 - **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. The association assigns its reusable referees and field venues to a particular competition through these entities; a reusable resource can have separate assignments in multiple competitions.
-- Parent/child relations do not automatically grant access to or inherit referees, venues, leagues or seasons. Any ancestor/child resource-sharing policy needs an explicit definition; same-consumer membership alone does not establish resource eligibility.
+- Parent/child relations do not automatically grant access to or inherit referees, venues, leagues or seasons. In particular, a CompetitionReferee's referee must belong to the Competition's own Association; other ancestor/child resource-sharing policies need an explicit definition.
 - Reusable referee/venue references must satisfy the configured association access rules. Competition assignment and game validation continue to enforce competition ownership and category eligibility.
 
 ### Competitor — agreed JSON properties
