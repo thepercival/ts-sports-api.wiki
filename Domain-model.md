@@ -26,7 +26,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `Competitor` | Shared contract for a person or team entry in exactly one competition, with presence and public/private information. Name is derived; start-location representation remains open. |
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
-| `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
+| `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. Team belongs to one Association; Person belongs to one Consumer and may be reused across that Consumer's Associations. |
 | `PlayerPeriod` | A person's membership of a Team during a period, with required start and end dates. A Team may have multiple PlayerPeriods; each refers to one Person. Detailed properties and date rules remain to be reviewed. |
 | `CompetitionReferee` | A competition's assignment of one of its Association's Referees. Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable referee record directly. |
 | `CompetitionSport` | A competition's selection of exactly one SportVariant. A Competition may have multiple CompetitionSports. Its agreed base properties are listed below; additional per-competition rules are still under review. |
@@ -304,6 +304,7 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 - One consumer can have many associations. The hierarchy does not replace the application's responsibility for enforcing its own user/tenant usage boundaries.
 - **Agreed ownership:** each Association has exactly one `consumerId` and at most one `parentId`. A parent and child must have equal `consumerId` values. Validate this invariant on changes to either ownership or parent references, including existing children; access by two consumers is not ownership.
 - `Association` → `Referee`: reusable association resource, separate from competition assignments.
+- `Consumer` → `Person`: reusable consumer-owned identity record, available to that Consumer's Associations.
 - `Consumer` → `FieldVenue`: reusable consumer-owned location; it can be used by competitions belonging to any Association of the same Consumer.
 - **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. A Competition assigns its association's reusable referees and Consumer's FieldVenues through these entities; a reusable resource can have separate assignments in multiple competitions.
 - **Confirmed:** an empty `categoryIds` on either assignment means the resource is eligible for all categories; it does not mean zero eligibility. A non-empty list identifies categories in that Competition.
@@ -380,11 +381,12 @@ A reusable team belonging to one Association. It participates in competitions th
 
 ### Person — agreed JSON properties
 
-A person who can participate individually through PersonCompetitor or be linked to a Team through PlayerPeriod.
+A Consumer-owned person who can participate individually through PersonCompetitor or be linked to a Team through PlayerPeriod. The same Person may be reused across Associations belonging to that Consumer, but is not shared across Consumers.
 
 | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
 | `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `consumerId` | string | Yes | No | 1 / 128; no whitespace | Owning Consumer; references to the Person must stay within this Consumer scope. |
 | `firstName` | string | Yes | No | 1 / 50 | First name. |
 | `nameInsertion` | string or null | Yes | Yes | Non-null: 1 / 10 | Optional name insertion; null when absent. |
 | `lastName` | string | Yes | No | 1 / 50 | Last name. |
@@ -394,6 +396,7 @@ A person who can participate individually through PersonCompetitor or be linked 
 ```json
 {
   "id": "person-456",
+  "consumerId": "consumer-fctoernooi",
   "firstName": "Sam",
   "nameInsertion": "van",
   "lastName": "Dijk",
@@ -405,7 +408,7 @@ A person who can participate individually through PersonCompetitor or be linked 
 - Trim human-readable text and count Unicode code points; optional empty/whitespace-only text must be null. Name lengths retain PHP maxima, but the minimum for first and last names is intentionally reduced from 2 to 1.
 - Derive the full name instead of storing a second `name` property.
 - Date of birth is optional personal information; API authorization and public/private serialization must be designed before exposing it.
-- Whether a Person is owned by or reusable across associations remains undecided. No `associationId` is added until that decision; absence of the field does not imply unrestricted cross-association access.
+- A Person may be referenced by Teams, PersonCompetitors and Referees only within the owning Consumer's scope. A PlayerPeriod's Person must have the same `consumerId` as the Association that owns its Team; a PersonCompetitor's Person must match the Consumer of the Competition's Association.
 - PlayerPeriods link people to teams; PersonCompetitor represents individual competition entry. Complete JSON versus create/update request shapes remains a separate API-contract decision.
 
 ### PlayerPeriod — agreed JSON properties
