@@ -23,7 +23,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `League` | A named recurring competition series within one association. Defines one or more Sports; changing the set of sports requires a new League. Each Competition selects variants of those sports. |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
 | `Competition` | League + season: the thing that is actually played. Selects sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
-| `Competitor` | Shared contract for a person or team entry in exactly one competition, with presence and public/private information. Name is derived; start-location representation remains open. |
+| `Competitor` | Shared contract for a person or team entry in exactly one competition, with presence and public/private information. Name is derived; starting placement belongs to the competition structure, not the Competitor. |
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. Team belongs to one Association; Person belongs to one Consumer and may be reused across that Consumer's Associations. |
@@ -352,7 +352,7 @@ Each variant additionally requires one participant reference:
 - A PersonCompetitor has `personId` and no `teamId`; a TeamCompetitor has `teamId` and no `personId`. Name is derived from the referenced participant.
 - Trim information text and count Unicode code points; use null rather than empty/whitespace-only text. The 200-character maximum follows PHP.
 - `privateInfo` must never be exposed in public API views. The table describes the complete domain representation; public representations omit it, and authorization/serialization rules for private data and create/update requests remain to be designed.
-- A competitor can be created before placement. Whether and how start location relates to Category, Poule and Place remains open; do not assume the legacy category/poule/place numbers are agreed JSON fields.
+- A competitor can be created before placement. Initial and subsequent placement are represented by the competition structure (Category/Poule/Place), not by a `startLocation` property on Competitor. Do not copy the legacy category/poule/place numbers onto Competitor.
 
 ### Team — agreed JSON properties
 
