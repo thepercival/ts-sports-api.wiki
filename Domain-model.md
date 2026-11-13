@@ -19,7 +19,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `SportVariant` | An administrator-managed reusable format of one sport: interaction mode, participation composition, result definition, outcome rules and optional standing defaults. Revision/schema details remain to be designed. |
 | `Association` | Governing organisation and organizational scope for leagues, seasons, referees and field venues. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
 | `Referee` | An association-specific referee role referencing a Person, distinct from its assignment to a particular competition. |
-| `FieldVenue` | A reusable playing unit (e.g. a pitch or court) belonging to an association, with a name, optional short name/description and optional WGS84 coordinates. Distinct from its competition-specific field assignment; see agreed properties below. |
+| `FieldVenue` | A reusable location belonging to an association, with a name, optional short name/description, optional WGS84 coordinates and allowed sports. Distinct from its competition-specific room/pitch/court assignment; see agreed properties below. |
 | `League` | A named recurring competition series within one association. Defines one or more Sports; changing the set of sports requires a new League. Each Competition selects variants of those sports. |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
 | `Competition` | League + season: the thing that is actually played. Selects sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
@@ -86,13 +86,28 @@ The referee's name is derived from Person; Referee does not duplicate name field
 
 Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
 
-**Confirmed assignment rule:** a CompetitionReferee can only assign a Referee whose `associationId` matches the Association of the Competition's League and Season. Parent/child relationships do not override this rule. The complete CompetitionReferee JSON schema, priority semantics and empty category-list behavior are still being reviewed.
+**Confirmed assignment rule:** a CompetitionReferee can only assign a Referee whose `associationId` matches the Association of the Competition's League and Season. Parent/child relationships do not override this rule. The agreed properties and rules are detailed in the CompetitionReferee section below.
 
 Initial length values above follow PHP declarations as requested. All string IDs/references are 1–128 characters without whitespace. Human-readable text is trimmed before validation and lengths count Unicode code points; optional empty text must be represented by null, not an empty string. See [validation limits](Sport-definition#validation-limits-php-reference-and-review-findings) for the agreed text and numeric semantics.
 
+### CompetitionReferee — agreed JSON properties
+
+CompetitionReferee assigns one Association-owned Referee to one Competition. The Referee must belong to the same Association as the Competition's League and Season.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `competitionId` | string | Yes | No | 1 / 128; no whitespace | Owning Competition. |
+| `refereeId` | string | Yes | No | 1 / 128; no whitespace | Assigned Referee; must belong to the Competition's Association. |
+| `priority` | integer | Yes | No | 1 / number of assigned referees | Priority level; 1 is highest. Multiple referees may share a level; ties are handled randomly. Used levels must be consecutive starting at 1, with no gaps. |
+| `categoryIds` | array of strings | Yes | No | 0 / no fixed maximum | Categories this assignment may serve. An empty array means all Competition categories. Each ID must identify a category in this Competition. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves historical references when archived. |
+
+`priority` describes preference, not ordering among referees with the same priority. If there are `N` assigned referees, each priority is between 1 and `N`; duplicate levels are allowed, and the set of used levels must be gap-free from 1 through its highest level.
+
 ### FieldVenue — agreed JSON properties
 
-A reusable playing unit (pitch, court, etc.) belonging to exactly one Association, not an entire sports complex.
+A reusable location belonging to an Association. The location is not the playing area itself: a room, pitch or court is a `CompetitionField`.
 
 | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
@@ -102,6 +117,7 @@ A reusable playing unit (pitch, court, etc.) belonging to exactly one Associatio
 | `shortName` | string or null | Yes | Yes | Non-null: 1 / 3 | Short display label, e.g. P1; null when absent. |
 | `description` | string or null | Yes | Yes | Non-null: 1 / 500 | Explanation; null when absent. |
 | `coordinates` | object or null | Yes | Yes | Coordinate bounds below | WGS84 position; null when absent. |
+| `sportIds` | array of strings | Yes | No | 0 / no fixed maximum | Sports usable at this location. An empty list means all sports. IDs must be unique. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves existing references when archived. |
 
 Human-readable text is trimmed and lengths count Unicode code points; empty/whitespace-only optional strings must instead be null. The 60-character name limit intentionally differs from legacy CompetitionField's 3-character field label. The short-name character pattern is not restricted to Referee initials; only its text/length constraints are agreed.
@@ -119,18 +135,21 @@ No altitude or fixed rounding is required. Explicit field names avoid latitude/l
 {
   "id": "venue-court-1",
   "associationId": "association-padelclub",
-  "name": "Padelcourt 1",
-  "shortName": "P1",
+  "name": "Sportpark Noord",
+  "shortName": "Noord",
   "description": null,
   "coordinates": {
     "latitude": 52.5168,
     "longitude": 6.083
   },
+  "sportIds": [],
   "isArchived": false
 }
 ```
 
-FieldVenue has no fixed sport reference. Its CompetitionField assignment references exactly one `competitionSportId` (not a list or a direct catalogue sportVariantId); that CompetitionSport identifies the selected variant and owning competition. Games must use a CompetitionField matching their CompetitionSport and category eligibility. This is many-to-one from CompetitionField to CompetitionSport, not a restriction to one field per variant. Priority and eligibility remain assignment properties. The complete CompetitionField property walkthrough is still pending.
+FieldVenue must be linked to a Consumer. Whether that is a direct `consumerId` property or is derived through its Association remains undecided. Its `sportIds` are Sport IDs, not SportVariant IDs; an empty list means the location is available for all sports.
+
+Its CompetitionField assignment references exactly one `competitionSportId`; that CompetitionSport identifies the selected variant and owning competition. The selected variant's Sport must be allowed by the FieldVenue's `sportIds`, unless the list is empty. Games must use a CompetitionField matching their CompetitionSport and category eligibility. This is many-to-one from CompetitionField to CompetitionSport, not a restriction to one field per variant. Priority and eligibility remain assignment properties. The complete CompetitionField property walkthrough is still pending.
 
 If a physical FieldVenue has multiple competition assignments, those assignments do not create additional physical capacity: scheduling must prevent overlapping exclusive use of the same venue.
 
@@ -265,6 +284,10 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 - **Agreed ownership:** each Association has exactly one `consumerId` and at most one `parentId`. A parent and child must have equal `consumerId` values. Validate this invariant on changes to either ownership or parent references, including existing children; access by two consumers is not ownership.
 - `Association` → `Referee` and `Association` → `FieldVenue`: reusable association resources, separate from competition assignments.
 - **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. The association assigns its reusable referees and field venues to a particular competition through these entities; a reusable resource can have separate assignments in multiple competitions.
+- **Confirmed:** an empty `categoryIds` on either assignment means the resource is eligible for all categories; it does not mean zero eligibility. A non-empty list identifies categories in that Competition.
+- CompetitionReferee priority is a preference level: 1 is highest, ties are random, duplicate levels are allowed, and used levels must be consecutive starting at 1.
+- FieldVenue is a location; the specific room, pitch or court is represented by CompetitionField. FieldVenue has `sportIds`; an empty list allows all sports.
+- **Open:** FieldVenue must be Consumer-linked, but it is undecided whether it has a direct `consumerId` or inherits that scope through its Association.
 - Parent/child relations do not automatically grant access to or inherit referees, venues, leagues or seasons. In particular, a CompetitionReferee's referee must belong to the Competition's own Association; other ancestor/child resource-sharing policies need an explicit definition.
 - Reusable referee/venue references must satisfy the configured association access rules. Competition assignment and game validation continue to enforce competition ownership and category eligibility.
 
