@@ -424,6 +424,7 @@ A period during which a Person plays for a Team.
 | `personId` | string | Yes | No | 1 / 128; no whitespace | Person reference. |
 | `startDate` | string, YYYY-MM-DD | Yes | No | Valid calendar date; year 0001–9999 | Inclusive first day. |
 | `endDate` | string, YYYY-MM-DD | Yes | No | Valid calendar date; year 0001–9999; at least startDate | Inclusive last day. |
+| `position` | string or null | Yes | Yes | 0 / 25; non-null values are 1–25 | Optional free-text position/role for this team-membership period; null when absent. |
 
 ```json
 {
@@ -431,7 +432,8 @@ A period during which a Person plays for a Team.
   "teamId": "team-padel-1",
   "personId": "person-456",
   "startDate": "2026-08-01",
-  "endDate": "2027-07-31"
+  "endDate": "2027-07-31",
+  "position": null
 }
 ```
 
@@ -441,7 +443,8 @@ Business rules:
 - Dates are inclusive; a one-day period is allowed. No timezone or time-of-day is stored.
 - No PlayerPeriods for the **same Person** may overlap, even when they refer to different Teams or Associations belonging to that Consumer. Because endpoints are inclusive, a shared boundary date overlaps; adjacent periods must start at least one calendar day after the previous end. Enforce this when creating or changing a period.
 - A team change uses a new PlayerPeriod; retain the earlier period. No `isArchived` property; the end date determines when membership ends.
-- No fixed sport, shirt number or position properties are defined here. Complete JSON versus create/update request shapes and nested-versus-separate responses remain separate API-contract decisions.
+- `position` is free text, not a sport-specific enum; trim it and count Unicode code points. An absent value is null, not an empty string. No shirt-number property is included.
+- Complete JSON versus create/update request shapes and nested-versus-separate responses remain separate API-contract decisions.
 
 ### Competitor invariant
 
