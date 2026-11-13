@@ -28,9 +28,9 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
 | `PlayerPeriod` | A person's membership of a Team during a period, with required start and end dates. A Team may have multiple PlayerPeriods; each refers to one Person. Detailed properties and date rules remain to be reviewed. |
-| `CompetitionReferee` | An association's assignment of a Referee to a particular competition. Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable referee record directly. |
+| `CompetitionReferee` | A competition's assignment of one of its Association's Referees. Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable referee record directly. |
 | `CompetitionSport` | A competition's selection of exactly one SportVariant. A Competition may have multiple CompetitionSports. Its agreed base properties are listed below; additional per-competition rules are still under review. |
-| `CompetitionField` | An association's assignment of a FieldVenue under exactly one `CompetitionSport`, and therefore exactly one selected SportVariant within that competition. One CompetitionSport can have multiple CompetitionFields. Holds competition-specific priority and category eligibility; games reference this assignment, not the reusable venue directly. |
+| `CompetitionField` | A competition's assignment of one Consumer-owned FieldVenue under exactly one `CompetitionSport`, and therefore exactly one selected SportVariant within that competition. One CompetitionSport can have multiple CompetitionFields; a FieldVenue can have multiple assignments, including multiple concrete playing areas for the same SportVariant. Holds competition-specific priority and category eligibility; games reference this assignment, not the reusable venue directly. |
 
 **Agreed variant participation rules:** head-to-head uses an exact `competitorsPerSide` count. Performance comparison and field contests use `minCompetitorsPerGame` / `maxCompetitorsPerGame` solely as sport-rule limits; a null maximum means no sport-rule maximum. Competition configuration sets actual group sizes within those limits and resource capacity. See the [JSON properties and examples](Sport-definition#3-agreed-properties-and-rule-definitions).
 
@@ -120,7 +120,7 @@ A reusable location belonging directly to one Consumer, not to an Association. T
 | `sportIds` | array of strings | Yes | No | 0 / no fixed maximum | Sports usable at this location. An empty list means all sports. IDs must be unique. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves existing references when archived. |
 
-Human-readable text is trimmed and lengths count Unicode code points; empty/whitespace-only optional strings must instead be null. The 60-character name limit intentionally differs from legacy CompetitionField's 3-character field label. The short-name character pattern is not restricted to Referee initials; only its text/length constraints are agreed.
+Human-readable text is trimmed and lengths count Unicode code points; empty/whitespace-only optional strings must instead be null. The short-name character pattern is not restricted to Referee initials; only its text/length constraints are agreed.
 
 When coordinates is non-null, both fields are required, non-null, finite JSON numbers:
 
@@ -149,9 +149,30 @@ No altitude or fixed rounding is required. Explicit field names avoid latitude/l
 
 Its `sportIds` are Sport IDs, not SportVariant IDs; an empty list means the location is available for all sports.
 
-Its CompetitionField assignment references exactly one `competitionSportId`; that CompetitionSport identifies the selected variant and owning competition. The FieldVenue's `consumerId` must match the Consumer that owns the Competition's Association. The selected variant's Sport must be allowed by the FieldVenue's `sportIds`, unless the list is empty. Games must use a CompetitionField matching their CompetitionSport and category eligibility. This is many-to-one from CompetitionField to CompetitionSport, not a restriction to one field per variant. Priority and eligibility remain assignment properties. The complete CompetitionField property walkthrough is still pending.
+Its CompetitionField assignment references exactly one `competitionSportId`; that CompetitionSport identifies the selected variant and owning competition. The FieldVenue's `consumerId` must match the Consumer that owns the Competition's Association. The selected variant's Sport must be allowed by the FieldVenue's `sportIds`, unless the list is empty. Games use a CompetitionField matching their CompetitionSport and category eligibility; see the CompetitionField properties below.
 
-If a physical FieldVenue has multiple competition assignments, those assignments do not create additional physical capacity: scheduling must prevent overlapping exclusive use of the same venue.
+FieldVenue represents the location, not the capacity unit. Scheduling capacity and overlap should therefore be evaluated against the concrete CompetitionField (room, pitch or court), not against the shared location as a whole.
+
+### CompetitionField — agreed JSON properties
+
+A CompetitionField identifies one concrete room, pitch or court at a reusable FieldVenue, for exactly one selected SportVariant in a Competition. `name` is the normal display name; `shortName` is an optional compact label. A Consumer may require short names through its own input rules, but they are not required by the shared domain contract.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `competitionSportId` | string | Yes | No | 1 / 128; no whitespace | Owning CompetitionSport; determines the Competition, SportVariant and Sport. |
+| `fieldVenueId` | string | Yes | No | 1 / 128; no whitespace | Consumer-owned FieldVenue for the location. |
+| `name` | string | Yes | No | 1 / 60 | Human-readable name of this concrete playing area, such as Court 1 or Hall A. Must be unique across all CompetitionFields in the Competition. |
+| `shortName` | string or null | Yes | Yes | Non-null: 1 / 3 | Optional compact label; null when absent. A Consumer may enforce it in its own application. Non-null values must be unique across all CompetitionFields in the Competition. |
+| `priority` | integer | Yes | No | 1 / number of fields under the CompetitionSport | Preference level; 1 is highest. Multiple fields may share a level; ties are handled randomly. Used levels must be consecutive starting at 1, with no gaps. |
+| `categoryIds` | array of strings | Yes | No | 0 / no fixed maximum | Categories this assignment may serve. An empty array means all Competition categories. Each ID must identify a category in this Competition; IDs must be unique. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves historical references when archived. |
+
+`priority` follows the CompetitionReferee rule, within its CompetitionSport: duplicate levels are allowed, and the set of used levels must be gap-free from 1 through its highest level. A FieldVenue may be assigned more than once for the same CompetitionSport, representing multiple concrete playing areas at the same location.
+
+Assignment validation requires that the CompetitionSport and FieldVenue belong to the same Consumer, and that the SportVariant's Sport is allowed by `FieldVenue.sportIds` unless the list is empty. The concrete field is scoped to exactly one CompetitionSport; it is not directly shared between sport variants. Games reference this CompetitionField and must satisfy its category eligibility.
+
+This Competition-wide uniqueness scope carries forward the legacy API's field-name availability rule.
 
 ### League — agreed JSON properties
 
