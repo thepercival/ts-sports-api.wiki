@@ -294,6 +294,7 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 ```
 
 - Every CompetitionSport refers to exactly one Competition and one SportVariant. No separate `sportId`; that is derived from the SportVariant.
+- A Competition may select a given SportVariant at most once. Enforce uniqueness of the (`competitionId`, `sportVariantId`) pair; different variants of the same Sport may still both be selected.
 - The SportVariant's Sport must be in the Competition's League `sportIds`. Every League sport must be represented by at least one active CompetitionSport; no other sport may be selected.
 - A Competition may select multiple variants of one League sport or variants of different sports in that League.
 - These are base selection properties only. Do not duplicate variant IDs on Competition. Field assignments, scheduling policy and other sport-specific competition settings remain separate entities/configuration and are reviewed separately.
