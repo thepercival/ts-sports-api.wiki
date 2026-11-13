@@ -204,17 +204,17 @@ Shared admin-managed catalogue
 
 Association
   └─ Competition (one competitor kind)
-       └─ CompetitionSport (selected variant + effective rules)
+       └─ CompetitionSport (selected variant)
             ├─ CompetitionField
             └─ Game
                  ├─ GamePlace (entry participation; side when head-to-head)
                  └─ recorded results
 ```
 
-- `CompetitionSport` selects exactly one variant belonging to its selected sport and keeps the effective rules for this competition. A revision reference is a possible historical-stability mechanism, not yet an agreed JSON property.
+- `CompetitionSport` selects exactly one variant belonging to its selected sport. Its agreed base JSON properties are `id`, `competitionId`, `sportVariantId` and `isArchived`; effective-rule snapshots and revision/version metadata are not currently included and remain open design points.
 - League defines the set of Sports through `sportIds`. A competition selects one or more non-archived sport variants through `CompetitionSport`, covering every League sport without introducing another sport. These may be variants of the same sport or different League sports; no new Sport or SportVariant is created by that selection. A different set of sports requires a new League; League does not store variant IDs.
-- Variant defaults are copied into an explicit effective configuration. Competition overrides are allowed only within constraints declared by the variant; a different interaction mode or competitor kind requires another variant, not an arbitrary override.
-- Existing competitions must not change when an administrator edits a reusable definition. Immutable revisions plus retained effective configuration are a possible implementation; the concrete versioning/provenance schema still needs review.
+- Any competition-specific rules beyond variant selection, and whether/how overrides work, remain to be designed. A different interaction mode or competitor kind requires another variant, not an arbitrary override.
+- Historical behavior when an administrator edits a reusable definition must be addressed before implementation; immutable revisions and retained configuration are options, not decisions.
 - Each game selects exactly one `CompetitionSport`; scheduling, entry validation and result processing use that selection consistently.
 - Head-to-head games validate two sides and their entry counts; performance-comparison and field-contest games validate their own entry counts and per-entry results. A place cannot appear twice in the same game.
 - Scheduling policies such as round-robin, knockout, games-per-entry, heats and cyclic partner rotation are separate from interaction mode. "All in one game" is a scheduling choice, not sufficient to identify a race versus independent performance.
@@ -264,7 +264,7 @@ Detailed lifecycle workflow (schema still to be designed):
 2. Add a variant, choosing interaction mode and participation composition.
 3. Define result measurements, game outcome rules and optional standing defaults.
 4. Validate the complete definition before making it selectable; archived sports/variants cannot be selected for new competition configurations.
-5. Create a CompetitionSport with its selected variant and validated effective rules.
+5. Create a CompetitionSport selecting its variant; configure any separately designed competition-specific rules.
 6. Preserve historical rules when editing definitions (versioning mechanism still to be designed); archive definitions instead of deleting anything referenced by competitions.
 
 Validation must reject incompatible combinations with explicit errors: team roster rules on person entries, opposing-side settings on performance-comparison/field-contest formats, invalid competitor counts/bounds, undefined time units, unsupported calculation strategies, and a variant whose competitor kind conflicts with its competition. Catalogue references are shared, not restricted by association ownership.

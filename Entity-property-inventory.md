@@ -6,6 +6,8 @@
 
 **Walkthrough update (2026-11-09):** the agreed [Sport/SportVariant properties and participation rules](Sport-definition#3-agreed-properties-and-rule-definitions) supersede earlier provisional target suggestions in this inventory. In particular, Sport has four JSON properties, the catalogue is shared, and participation uses `competitorsPerSide` or sport-rule-only `minCompetitorsPerGame` / `maxCompetitorsPerGame`. Legacy-source observations below remain historical evidence, not target requirements.
 
+**Walkthrough update (2026-11-13):** `CompetitionSport` remains the agreed entity name. Its base JSON selection is `id`, `competitionId`, `sportVariantId`, `isArchived`; the variant's Sport must be in the League's `sportIds`, and each League sport needs an active selection. Effective-rule snapshots/versioning are still open, not part of the accepted base fields.
+
 ## Evidence, versions and limits
 
 | Source | Inspected reference | Evidence links |
@@ -109,7 +111,7 @@ For both implementations, `getName()` (league + season), `getAssociation()` (via
 | [PHP `CompetitionSport`](https://github.com/thepercival/php-sports/blob/db1065e7f7a134b37da99cf7b70d8705d2841048/domain/Competition/CompetitionSport.php#L19) | Inherits `PersistVariant`: nullable ID; `gameMode`, home/away/game places, H2H count, games-per-place. Declares `sport: Sport`, `competition: Competition`; `defaultPointsCalculation: PointsCalculation`; `defaultWinPoints`, `defaultDrawPoints`, `defaultWinPointsExt`, `defaultDrawPointsExt`, `defaultLosePointsExt: float`; `fields: Collection<CompetitionField>` initialized empty. Constructor copies mode/place counts from a supplied persisted variant; non-Against mode forces points calculation to Scores. |
 | [TS `CompetitionSport`](https://github.com/thepercival/ngx-sport/blob/a191ae19c237ab06e57faf5a58900874df1f2b6c/src/competition/sport.ts#L11) | Inherited ID; `sport`, `competition`; `defaultPointsCalculation`; five default point values are `number`; `variant: Single\|AgainstH2h\|AgainstGpp\|AllInOneGame`; `fields: Field[]=[]`; `hasNextDefaultScoreConfigX: boolean=true`. |
 
-`getFields`, create-variant methods, `hasNextDefaultScoreConfig` (legacy sport-derived behavior) and `equals` are methods, not fields. PHP variant configuration is flattened into inherited count properties; TS retains the concrete variant object. Neither version records an immutable selected SportVariant revision/effective-rule snapshot as required by the target proposal. **Keep/replace:** retain CompetitionSport as the competition’s selected-format configuration, but add an explicit variant reference/revision and validated effective rules; do not claim these currently exist. Category eligibility is not present on fields/referees. No marker found.
+`getFields`, create-variant methods, `hasNextDefaultScoreConfig` (legacy sport-derived behavior) and `equals` are methods, not fields. PHP variant configuration is flattened into inherited count properties; TS retains the concrete variant object. The agreed target base selection is `CompetitionSport` with `id`, `competitionId`, `sportVariantId`, `isArchived`; immutable revisions/effective-rule snapshots are not yet agreed. Category eligibility is not present on legacy fields/referees. No marker found.
 
 ### Category, Structure, StructureCell, Round, GameRound
 
@@ -231,7 +233,7 @@ The supporting rows are intentionally limited to values/configurations tightly r
 
 1. Association ownership/hierarchy properties are agreed: `consumerId`, nullable single `parentId`, equal consumer IDs on hierarchy links, no self-links/cycles. Implement validation without storing duplicate children lists; detailed API authorization remains to be designed.
 2. Association resources: can Referee/FieldVenue be shared across associations? What access policy applies to ancestor/child resources, if any? Same-consumer membership alone is not sharing authorization.
-3. Catalogue: shared administrator-maintained sport catalogue or association-owned catalogue? How are SportVariant revisions activated/archived and existing CompetitionSport rule snapshots kept stable?
+3. Catalogue administrator authorization is distinct from consumer selection; SportVariants use `isArchived`. How should historical competitions retain their effective behavior when the shared catalogue definition changes? No revision/snapshot property has been agreed.
 4. Competition ownership validation: enforce that League and Season belong to the same Association; enforce the selected SportVariant belongs to the selected Sport and is usable.
 5. Eligibility/cardinality: define categories assigned to each CompetitionReferee/CompetitionField, resource-selection cardinality, and the exact category check at game assignment. The target requires eligibility; legacy classes lack it.
 6. Consumer representation and ownership boundaries remain undecided; do not assume one consumer per association. Confirm application-specific tenant/user enforcement stays outside this domain library.

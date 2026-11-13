@@ -22,14 +22,14 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `FieldVenue` | A reusable playing unit (e.g. a pitch or court) belonging to an association, with a name, optional short name/description and optional WGS84 coordinates. Distinct from its competition-specific field assignment; see agreed properties below. |
 | `League` | A named recurring competition series within one association. Defines one or more Sports; changing the set of sports requires a new League. Each Competition selects variants of those sports. |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
-| `Competition` | League + season: the thing that is actually played. Selects one or more sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
+| `Competition` | League + season: the thing that is actually played. Selects sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
 | `Competitor` | Shared contract for a person or team entry in exactly one competition, with presence and public/private information. Name is derived; start-location representation remains open. |
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. |
 | `PlayerPeriod` | A person's membership of a Team during a period, with required start and end dates. A Team may have multiple PlayerPeriods; each refers to one Person. Detailed properties and date rules remain to be reviewed. |
 | `CompetitionReferee` | An association's assignment of a Referee to a particular competition. Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable referee record directly. |
-| `CompetitionSport` | A sport configuration belonging to a competition. Proposed refinement: selects one SportVariant revision and retains validated effective rules so later catalogue edits cannot change existing competitions. |
+| `CompetitionSport` | A competition's selection of exactly one SportVariant. A Competition may have multiple CompetitionSports. Its agreed base properties are listed below; additional per-competition rules are still under review. |
 | `CompetitionField` | An association's assignment of a FieldVenue under exactly one `CompetitionSport`, and therefore exactly one selected SportVariant within that competition. One CompetitionSport can have multiple CompetitionFields. Holds competition-specific priority and category eligibility; games reference this assignment, not the reusable venue directly. |
 
 **Agreed variant participation rules:** head-to-head uses an exact `competitorsPerSide` count. Performance comparison and field contests use `minCompetitorsPerGame` / `maxCompetitorsPerGame` solely as sport-rule limits; a null maximum means no sport-rule maximum. Competition configuration sets actual group sizes within those limits and resource capacity. See the [JSON properties and examples](Sport-definition#3-agreed-properties-and-rule-definitions).
@@ -229,6 +229,33 @@ A Competition is an edition of a League in a Season. The following complete JSON
 - The League's sports must all be represented by the competition's selected variants, with no variants of other sports. All competitors have the competition's one kind.
 - No general 3–40 competitor limit is adopted from PHP. Additional game and sport-rule restrictions remain applicable.
 - Review Competition, Season and Game start-time meanings together; do not assume they are identical or enforce a season-bound rule before that decision. Complete JSON versus create/update request shapes also remain separate API-contract decisions.
+
+### CompetitionSport — agreed base JSON properties
+
+A CompetitionSport represents the selection of one SportVariant in one Competition. The name stays `CompetitionSport`; the `sportVariantId` property makes its selected format explicit.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `competitionId` | string | Yes | No | 1 / 128; no whitespace | Owning Competition. |
+| `sportVariantId` | string | Yes | No | 1 / 128; no whitespace | The one selected catalogue SportVariant. |
+| `isArchived` | boolean | Yes | No | false or true | Defaults to false; archived selections are not used for new game assignments but remain referenced by history. |
+
+```json
+{
+  "id": "competition-sport-padel",
+  "competitionId": "competition-clubavond-2027",
+  "sportVariantId": "variant-padel-individual-doubles",
+  "isArchived": false
+}
+```
+
+- Every CompetitionSport refers to exactly one Competition and one SportVariant. No separate `sportId`; that is derived from the SportVariant.
+- The SportVariant's Sport must be in the Competition's League `sportIds`. Every League sport must be represented by at least one active CompetitionSport; no other sport may be selected.
+- A Competition may select multiple variants of one League sport or variants of different sports in that League.
+- These are base selection properties only. Do not duplicate variant IDs on Competition. Field assignments, scheduling policy and other sport-specific competition settings remain separate entities/configuration and are reviewed separately.
+- All four properties are required in complete JSON; none is nullable. Request shapes and generated/defaulted values belong to the later API contract.
+- CompetitionSport does not yet include a revision/version property or an agreed effective-rule snapshot. Preserving historical rule behavior when the shared catalogue is edited remains an open design point.
 
 ### Association hierarchy and reusable resources
 
