@@ -236,6 +236,7 @@ Business rules:
 
 - Start and end are inclusive calendar dates, without time-of-day or timezone. A one-day season is allowed; no separate minimum or maximum duration is imposed.
 - A Competition's League and Season must belong to the same Association.
+- Every Game start time in a Competition must fall within the Season's inclusive start and end dates. For this check, use the calendar date represented by the Game timestamp in its own explicit timezone offset.
 - No duplicate competitions collection; Competition references its Season.
 - Names cannot be empty or whitespace-only. The agreed 2–60 limit intentionally expands PHP's 2–9 to support descriptive season names.
 - Complete JSON requirements are distinct from create/update request shapes, which remain to be designed.
@@ -269,7 +270,7 @@ A Competition is an edition of a League in a Season. Its `startDateTime` is the 
 - The League's sports must all be represented by the competition's selected variants, with no variants of other sports. All competitors have the competition's one kind.
 - No general 3–40 competitor limit is adopted from PHP. Additional game and sport-rule restrictions remain applicable.
 - Whenever Games are planned or their start times change, the API sets `Competition.startDateTime` to the earliest scheduled Game start time; when the schedule has no planned Games, it is null.
-- A `Competition.startDateTime` value must use the same time-zone-aware date-time format as Game start times. Whether Game times must fall within the Season's inclusive calendar dates remains open; do not infer a season-bound rule.
+- A `Competition.startDateTime` value must use the same time-zone-aware date-time format as Game start times. Game start times must fall within the Season's inclusive dates, comparing the calendar date represented in each timestamp's explicit offset.
 - Complete JSON versus create/update request shapes also remain separate API-contract decisions.
 
 ### CompetitionSport — agreed base JSON properties
