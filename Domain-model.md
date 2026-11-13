@@ -448,6 +448,8 @@ Business rules:
 
 A competition has exactly one competitor kind: either `TeamCompetitor` entries or `PersonCompetitor` entries, never a mixture. Both variants implement the shared `Competitor` contract; the specific participant reference is the variant-specific part.
 
+A TeamCompetitor may reference a Team from a different Association than the Competition, provided both Associations belong to the same Consumer. Cross-Consumer team participation is not allowed.
+
 Individual entry does not require individual play. In dynamic doubles formats (e.g. individual-entry padel king-of-the-court or a ladder-toernooi), PersonCompetitors form temporary game sides. Partners can be reassigned after each GameRound using performance and history without creating TeamCompetitors or changing the competition's competitor kind. Preserve actual side membership and individual result attribution for each historical game; see [dynamic partners and competition formats](Sport-definition#dynamic-partners-and-competition-formats).
 
 The existing php-sports model is useful prior art: it defines a shared `Competitor` interface and a `TeamCompetitor` implementation with competition, start-location, presence and public/private-info behavior. Its current model does not define a `PersonCompetitor`; that is a required extension for ts-sports, not an existing PHP class.
