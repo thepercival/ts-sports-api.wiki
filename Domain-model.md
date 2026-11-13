@@ -82,7 +82,7 @@ An association-specific referee role for a Person, reusable across that associat
 }
 ```
 
-The referee's name is derived from Person; Referee does not duplicate name fields or date of birth. A person can be both a player and a referee. Archiving this association role preserves its history without archiving the Person or the person's player participation.
+The referee's name is derived from Person; Referee does not duplicate name fields. A person can be both a player and a referee. Archiving this association role preserves its history without archiving the Person or the person's player participation.
 
 Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
 
@@ -393,7 +393,6 @@ A Consumer-owned person who can participate individually through PersonCompetito
 | `firstName` | string | Yes | No | 1 / 50 | First name. |
 | `nameInsertion` | string or null | Yes | Yes | Non-null: 1 / 10 | Optional name insertion; null when absent. |
 | `lastName` | string | Yes | No | 1 / 50 | Last name. |
-| `dateOfBirth` | string, YYYY-MM-DD, or null | Yes | Yes | Valid calendar date; year 0001–9999 | Optional date of birth; null when absent. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves existing references. |
 
 ```json
@@ -403,14 +402,13 @@ A Consumer-owned person who can participate individually through PersonCompetito
   "firstName": "Sam",
   "nameInsertion": "van",
   "lastName": "Dijk",
-  "dateOfBirth": null,
   "isArchived": false
 }
 ```
 
 - Trim human-readable text and count Unicode code points; optional empty/whitespace-only text must be null. Name lengths retain PHP maxima, but the minimum for first and last names is intentionally reduced from 2 to 1.
 - Derive the full name instead of storing a second `name` property.
-- Date of birth is optional personal information; API authorization and public/private serialization must be designed before exposing it.
+- `dateOfBirth` is not part of the target Person entity or its JSON representation, despite being present in the legacy PHP Person.
 - A Person may be referenced by Teams, PersonCompetitors and Referees only within the owning Consumer's scope. A PlayerPeriod's Person must have the same `consumerId` as the Association that owns its Team; a PersonCompetitor's Person must match the Consumer of the Competition's Association.
 - PlayerPeriods link people to teams; PersonCompetitor represents individual competition entry. Complete JSON versus create/update request shapes remains a separate API-contract decision.
 
