@@ -23,7 +23,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `League` | A named recurring competition series within one association. Defines one or more Sports; changing the set of sports requires a new League. Each Competition selects variants of those sports. |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
 | `Competition` | League + season: the thing that is actually played. Selects sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
-| `Competitor` | Shared contract for a person or team entry in exactly one competition, with presence and public/private information. Name is derived; starting placement belongs to the competition structure, not the Competitor. |
+| `Competitor` | Shared contract for a person or team entry in exactly one competition, with presence and public/private information. A Person or Team can have at most one entry in that Competition. Name is derived; starting placement belongs to the competition structure, not the Competitor. |
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. Team belongs to one Association; Person belongs to one Consumer and may be reused across that Consumer's Associations. |
@@ -445,7 +445,7 @@ Business rules:
 
 ### Competitor invariant
 
-A competition has exactly one competitor kind: either `TeamCompetitor` entries or `PersonCompetitor` entries, never a mixture. Both variants implement the shared `Competitor` contract; the specific participant reference is the variant-specific part.
+A competition has exactly one competitor kind: either `TeamCompetitor` entries or `PersonCompetitor` entries, never a mixture. Both variants implement the shared `Competitor` contract; the specific participant reference is the variant-specific part. Within one Competition, a Person or Team may have at most one corresponding Competitor entry.
 
 A TeamCompetitor may reference a Team from a different Association than the Competition, provided both Associations belong to the same Consumer. Cross-Consumer team participation is not allowed.
 
