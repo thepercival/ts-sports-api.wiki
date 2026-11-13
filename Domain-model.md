@@ -376,7 +376,7 @@ A reusable team belonging to one Association. It participates in competitions th
 - Trim human-readable text and count Unicode code points; use null for an absent shortName.
 - A Team may participate in multiple competitions through separate TeamCompetitors. Temporary doubles sides made from individual competitors are game sides, not persistent Teams.
 - `countryCode` is not included for now; revisit if needed for country teams.
-- **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required start date and end date. Periods preserve team-membership history. Periods for the same person-team pair must not overlap. Cross-team overlap and nested-versus-separate response representation remain to be reviewed.
+- **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required start date and end date. Periods preserve team-membership history. No PlayerPeriods for the same Person may overlap, even when they refer to different Teams. Nested-versus-separate response representation remains to be reviewed.
 - Required fields above describe the complete JSON representation; create/update request shapes remain to be designed.
 
 ### Person — agreed JSON properties
@@ -437,9 +437,8 @@ Business rules:
 
 - Each PlayerPeriod links one Team and one Person and has a required start date and end date, preserving team-membership history.
 - Dates are inclusive; a one-day period is allowed. No timezone or time-of-day is stored.
-- PlayerPeriods for the **same Person and Team** must not overlap. Because endpoints are inclusive, a shared boundary date overlaps; adjacent periods must start at least one calendar day after the previous end. Enforce this when creating or changing a period.
+- No PlayerPeriods for the **same Person** may overlap, even when they refer to different Teams or Associations belonging to that Consumer. Because endpoints are inclusive, a shared boundary date overlaps; adjacent periods must start at least one calendar day after the previous end. Enforce this when creating or changing a period.
 - A team change uses a new PlayerPeriod; retain the earlier period. No `isArchived` property; the end date determines when membership ends.
-- Whether a Person may have overlapping periods with **different teams** remains open. Do not infer a cross-team restriction from the same-pair rule.
 - No fixed sport, shirt number or position properties are defined here. Complete JSON versus create/update request shapes and nested-versus-separate responses remain separate API-contract decisions.
 
 ### Competitor invariant
