@@ -302,6 +302,7 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 
 ### Association hierarchy and reusable resources
 
+- Consumer is an external application/ownership boundary, not a domain entity in this model. `consumerId` is a stable opaque reference; consumer authentication, registration and ID mapping remain outside the sports domain library.
 - An association may have a parent and/or child associations. A root has no parent; a leaf has no children.
 - **Confirmed constraint:** every parent/child relation must be within the same consumer application scope. Reject cross-consumer hierarchy links, self-parenting and cycles; validate the constraint when creating or changing a relation.
 - One consumer can have many associations. The hierarchy does not replace the application's responsibility for enforcing its own user/tenant usage boundaries.
