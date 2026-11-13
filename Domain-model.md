@@ -242,7 +242,7 @@ Business rules:
 
 ### Competition — property walkthrough
 
-A Competition is an edition of a League in a Season. The following complete JSON properties are agreed, except that the precise meaning and lifecycle of `startDateTime` remain open for discussion.
+A Competition is an edition of a League in a Season. Its `startDateTime` is the start time of its first planned Game and is maintained from the schedule.
 
 | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
@@ -250,7 +250,7 @@ A Competition is an edition of a League in a Season. The following complete JSON
 | `leagueId` | string | Yes | No | 1 / 128; no whitespace | League reference. |
 | `seasonId` | string | Yes | No | 1 / 128; no whitespace | Season reference. |
 | `competitorKind` | string enum | Yes | No | `person` or `team` | All competitor entries in the competition have this kind. |
-| `startDateTime` | string or null | Yes | Yes | Valid date-time with timezone when non-null | Optional proposed start; precise meaning, relation to season dates and game start times still to be decided. |
+| `startDateTime` | string or null | Yes | Yes | Valid date-time with timezone when non-null | Start time of the earliest planned Game; null when there is no planning. The API keeps it synchronized with the schedule. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false. |
 
 ```json
@@ -268,7 +268,9 @@ A Competition is an edition of a League in a Season. The following complete JSON
 - CompetitionSport records belong to the competition; each selects a SportVariant and contains its competition-specific configuration. The selected variants are obtained via those records, not stored a second time as a `sportVariantIds` list on Competition. API responses may later provide a derived or nested representation; transport shape does not decide persistence.
 - The League's sports must all be represented by the competition's selected variants, with no variants of other sports. All competitors have the competition's one kind.
 - No general 3–40 competitor limit is adopted from PHP. Additional game and sport-rule restrictions remain applicable.
-- Review Competition, Season and Game start-time meanings together; do not assume they are identical or enforce a season-bound rule before that decision. Complete JSON versus create/update request shapes also remain separate API-contract decisions.
+- Whenever Games are planned or their start times change, the API sets `Competition.startDateTime` to the earliest scheduled Game start time; when the schedule has no planned Games, it is null.
+- A `Competition.startDateTime` value must use the same time-zone-aware date-time format as Game start times. Whether Game times must fall within the Season's inclusive calendar dates remains open; do not infer a season-bound rule.
+- Complete JSON versus create/update request shapes also remain separate API-contract decisions.
 
 ### CompetitionSport — agreed base JSON properties
 
