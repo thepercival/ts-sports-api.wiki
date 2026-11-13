@@ -53,7 +53,7 @@ The REST backend depends on the ts-sports npm package. It handles transport, API
 - Each Association records its owning application through `consumerId` and at most one parent through nullable `parentId`. Parent and child must have the same owning consumer; see [agreed Association properties](Domain-model#association--agreed-json-properties).
 - The application tracks how each association is used and enforces its own user, tenant and usage boundaries. Association ownership is an organizational scope, not automatically an application tenant.
 - Association parent/child relations must remain within the same consumer scope; the API must reject cross-consumer links, self-links and cycles. Hierarchy membership does not automatically grant resource access or inheritance.
-- Associations own reusable Referee and FieldVenue records; competition-specific assignments retain their own category eligibility and game references.
+- Associations own reusable Referee records; Consumers own reusable FieldVenue locations. Competition-specific assignments retain their own category eligibility and game references, and a competition can only reference a FieldVenue from its Consumer.
 - Machine-to-machine authorization remains an API responsibility. Detailed consumer access rules are still to be designed and must not assume that authentication grants unrestricted access to every association.
 - Published behind Azure API Management, same pattern as fctoernooi-llm (`infra/gateway.bicep`).
 - Machine-to-machine auth through APIM subscription keys.

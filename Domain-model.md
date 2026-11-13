@@ -17,9 +17,9 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 |---|---|
 | `Sport` | A shared administrator-managed activity definition. Agreed JSON properties: `id`, `name`, nullable `description`, `isArchived`. No association ownership or gameplay configuration; see the [Sport definition](Sport-definition). |
 | `SportVariant` | An administrator-managed reusable format of one sport: interaction mode, participation composition, result definition, outcome rules and optional standing defaults. Revision/schema details remain to be designed. |
-| `Association` | Governing organisation and organizational scope for leagues, seasons, referees and field venues. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
+| `Association` | Governing organisation and organizational scope for leagues, seasons and referees. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
 | `Referee` | An association-specific referee role referencing a Person, distinct from its assignment to a particular competition. |
-| `FieldVenue` | A reusable location belonging to an association, with a name, optional short name/description, optional WGS84 coordinates and allowed sports. Distinct from its competition-specific room/pitch/court assignment; see agreed properties below. |
+| `FieldVenue` | A reusable Consumer-owned location, with a name, optional short name/description, optional WGS84 coordinates and allowed sports. Distinct from its competition-specific room/pitch/court assignment; see agreed properties below. |
 | `League` | A named recurring competition series within one association. Defines one or more Sports; changing the set of sports requires a new League. Each Competition selects variants of those sports. |
 | `Season` | A period (e.g. 2026/2027) belonging to exactly one Association; leagues within that association may use it for their competitions. |
 | `Competition` | League + season: the thing that is actually played. Selects sport variants through `CompetitionSport`, owns its competitors and referee assignments, and configures fields through those sport configurations. |
@@ -58,7 +58,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 }
 ```
 
-Children are queried through their `parentId`; do not store a duplicate `childrenIds` collection. Leagues, seasons, referees and field venues reference their association through `associationId`, rather than duplicating their collections on Association. JSON contains identifiers, not circular object references.
+Children are queried through their `parentId`; do not store a duplicate `childrenIds` collection. Leagues, seasons and referees reference their Association through `associationId`. FieldVenue is Consumer-owned and references `consumerId` directly. JSON contains identifiers, not circular object references.
 
 ### Referee — agreed JSON properties
 
@@ -107,12 +107,12 @@ CompetitionReferee assigns one Association-owned Referee to one Competition. The
 
 ### FieldVenue — agreed JSON properties
 
-A reusable location belonging to an Association. The location is not the playing area itself: a room, pitch or court is a `CompetitionField`.
+A reusable location belonging directly to one Consumer, not to an Association. This allows multiple Associations under the same Consumer to use the location. The location is not the playing area itself: a room, pitch or court is a `CompetitionField`.
 
 | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
 | `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
-| `associationId` | string | Yes | No | 1 / 128; no whitespace | Owning Association. |
+| `consumerId` | string | Yes | No | 1 / 128; no whitespace | Owning Consumer; must match the Consumer that owns the Competition's Association. |
 | `name` | string | Yes | No | 1 / 60 | Human-readable location name. |
 | `shortName` | string or null | Yes | Yes | Non-null: 1 / 3 | Short display label, e.g. P1; null when absent. |
 | `description` | string or null | Yes | Yes | Non-null: 1 / 500 | Explanation; null when absent. |
@@ -134,9 +134,9 @@ No altitude or fixed rounding is required. Explicit field names avoid latitude/l
 ```json
 {
   "id": "venue-court-1",
-  "associationId": "association-padelclub",
+  "consumerId": "consumer-fctoernooi",
   "name": "Sportpark Noord",
-  "shortName": "Noord",
+  "shortName": "SN",
   "description": null,
   "coordinates": {
     "latitude": 52.5168,
@@ -147,9 +147,9 @@ No altitude or fixed rounding is required. Explicit field names avoid latitude/l
 }
 ```
 
-FieldVenue must be linked to a Consumer. Whether that is a direct `consumerId` property or is derived through its Association remains undecided. Its `sportIds` are Sport IDs, not SportVariant IDs; an empty list means the location is available for all sports.
+Its `sportIds` are Sport IDs, not SportVariant IDs; an empty list means the location is available for all sports.
 
-Its CompetitionField assignment references exactly one `competitionSportId`; that CompetitionSport identifies the selected variant and owning competition. The selected variant's Sport must be allowed by the FieldVenue's `sportIds`, unless the list is empty. Games must use a CompetitionField matching their CompetitionSport and category eligibility. This is many-to-one from CompetitionField to CompetitionSport, not a restriction to one field per variant. Priority and eligibility remain assignment properties. The complete CompetitionField property walkthrough is still pending.
+Its CompetitionField assignment references exactly one `competitionSportId`; that CompetitionSport identifies the selected variant and owning competition. The FieldVenue's `consumerId` must match the Consumer that owns the Competition's Association. The selected variant's Sport must be allowed by the FieldVenue's `sportIds`, unless the list is empty. Games must use a CompetitionField matching their CompetitionSport and category eligibility. This is many-to-one from CompetitionField to CompetitionSport, not a restriction to one field per variant. Priority and eligibility remain assignment properties. The complete CompetitionField property walkthrough is still pending.
 
 If a physical FieldVenue has multiple competition assignments, those assignments do not create additional physical capacity: scheduling must prevent overlapping exclusive use of the same venue.
 
@@ -282,14 +282,15 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 - **Confirmed constraint:** every parent/child relation must be within the same consumer application scope. Reject cross-consumer hierarchy links, self-parenting and cycles; validate the constraint when creating or changing a relation.
 - One consumer can have many associations. The hierarchy does not replace the application's responsibility for enforcing its own user/tenant usage boundaries.
 - **Agreed ownership:** each Association has exactly one `consumerId` and at most one `parentId`. A parent and child must have equal `consumerId` values. Validate this invariant on changes to either ownership or parent references, including existing children; access by two consumers is not ownership.
-- `Association` → `Referee` and `Association` → `FieldVenue`: reusable association resources, separate from competition assignments.
-- **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. The association assigns its reusable referees and field venues to a particular competition through these entities; a reusable resource can have separate assignments in multiple competitions.
+- `Association` → `Referee`: reusable association resource, separate from competition assignments.
+- `Consumer` → `FieldVenue`: reusable consumer-owned location; it can be used by competitions belonging to any Association of the same Consumer.
+- **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. A Competition assigns its association's reusable referees and Consumer's FieldVenues through these entities; a reusable resource can have separate assignments in multiple competitions.
 - **Confirmed:** an empty `categoryIds` on either assignment means the resource is eligible for all categories; it does not mean zero eligibility. A non-empty list identifies categories in that Competition.
 - CompetitionReferee priority is a preference level: 1 is highest, ties are random, duplicate levels are allowed, and used levels must be consecutive starting at 1.
 - FieldVenue is a location; the specific room, pitch or court is represented by CompetitionField. FieldVenue has `sportIds`; an empty list allows all sports.
-- **Open:** FieldVenue must be Consumer-linked, but it is undecided whether it has a direct `consumerId` or inherits that scope through its Association.
-- Parent/child relations do not automatically grant access to or inherit referees, venues, leagues or seasons. In particular, a CompetitionReferee's referee must belong to the Competition's own Association; other ancestor/child resource-sharing policies need an explicit definition.
-- Reusable referee/venue references must satisfy the configured association access rules. Competition assignment and game validation continue to enforce competition ownership and category eligibility.
+- **Confirmed:** FieldVenue is owned directly by a Consumer, not by an Association. Its `consumerId` must match the Consumer that owns the Competition's Association when the venue is assigned to that Competition.
+- Parent/child relations do not automatically grant access to or inherit referees, leagues or seasons. A CompetitionReferee's referee must belong to the Competition's own Association. A FieldVenue is shared within its Consumer scope and may be used by a Competition only when the Consumer IDs match.
+- Competition assignment and game validation continue to enforce competition ownership, Consumer scope, sport compatibility and category eligibility.
 
 ### Competitor — agreed JSON properties
 
