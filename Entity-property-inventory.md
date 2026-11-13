@@ -232,7 +232,7 @@ The supporting rows are intentionally limited to values/configurations tightly r
 ## 7. Walkthrough review queue / open questions
 
 1. Association ownership/hierarchy properties are agreed: `consumerId`, nullable single `parentId`, equal consumer IDs on hierarchy links, no self-links/cycles. Implement validation without storing duplicate children lists; detailed API authorization remains to be designed.
-2. Referee sharing across Associations and access through ancestor/child Associations remain open. FieldVenue is Consumer-owned and may be used by Competitions in any Association of that same Consumer.
+2. Referee assignments must use a Referee from the Competition's exact Association; parent/child hierarchy does not grant referee access. FieldVenue is Consumer-owned and may be used by Competitions in any Association of that same Consumer.
 3. Catalogue administrator authorization is distinct from consumer selection; SportVariants use `isArchived`. How should historical competitions retain their effective behavior when the shared catalogue definition changes? No revision/snapshot property has been agreed.
 4. Competition ownership validation: enforce that League and Season belong to the same Association; enforce the selected SportVariant belongs to the selected Sport and is usable.
 5. Eligibility/cardinality: the target uses `categoryIds` on CompetitionReferee/CompetitionField; an empty list means all categories. Define remaining resource-selection cardinality and the exact category check at game assignment. Legacy classes lack category eligibility.
