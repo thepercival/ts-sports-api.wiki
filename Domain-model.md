@@ -100,7 +100,7 @@ CompetitionReferee assigns one Association-owned Referee to one Competition. The
 | `competitionId` | string | Yes | No | 1 / 128; no whitespace | Owning Competition. |
 | `refereeId` | string | Yes | No | 1 / 128; no whitespace | Assigned Referee; must belong to the Competition's Association. |
 | `competitionSportIds` | array of strings | Yes | No | 0 / no fixed maximum | Sport selections this assignment may serve. An empty array means all CompetitionSports. Each ID must identify a CompetitionSport in this Competition; IDs must be unique. |
-| `priority` | integer | Yes | No | 1 / number of assigned referees in the Competition | Competition-wide priority level; 1 is highest. Multiple referees may share a level; ties are handled randomly. Used levels must be consecutive starting at 1, with no gaps. |
+| `priority` | integer | Yes | No | Active: 1 / number of active assigned referees; archived: 0 | Competition-wide priority level; 1 is highest. Multiple active referees may share a level; ties are handled randomly. Active levels must be consecutive starting at 1, with no gaps. |
 | `categoryIds` | array of strings | Yes | No | 0 / no fixed maximum | Categories this assignment may serve. An empty array means all Competition categories. Each ID must identify a category in this Competition. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves historical references when archived. |
 
@@ -108,7 +108,7 @@ Within a Competition, each Referee may have at most one CompetitionReferee assig
 
 `competitionSportIds` and `categoryIds` are independent filters: the assignment is eligible for every combination of an allowed CompetitionSport and an allowed Category. An empty list means all values in that dimension. The model does not express specific sport-category pairs.
 
-`priority` describes preference across all CompetitionReferee assignments in the Competition, regardless of their `competitionSportIds` and `categoryIds`. If there are `N` assigned referees, each priority is between 1 and `N`; duplicate levels are allowed, and the set of used levels must be gap-free from 1 through its highest level. Within a Game, only assignments applicable to its CompetitionSport and category are eligible.
+`priority` describes preference across active CompetitionReferee assignments in the Competition, regardless of their `competitionSportIds` and `categoryIds`. If there are `N` active assigned referees, each active priority is between 1 and `N`; duplicate levels are allowed, and the set of used active levels must be gap-free from 1 through its highest level. Within a Game, only assignments applicable to its CompetitionSport and category are eligible.
 
 ### FieldVenue — agreed JSON properties
 
@@ -169,11 +169,13 @@ A CompetitionField identifies one concrete room, pitch or court at a reusable Fi
 | `fieldVenueId` | string | Yes | No | 1 / 128; no whitespace | Consumer-owned FieldVenue for the location. |
 | `name` | string | Yes | No | 1 / 60 | Human-readable name of this concrete playing area, such as Court 1 or Hall A. Must be unique across all CompetitionFields in the Competition. |
 | `shortName` | string or null | Yes | Yes | Non-null: 1 / 3 | Optional compact label; null when absent. A Consumer may enforce it in its own application. Non-null values must be unique across all CompetitionFields in the Competition. |
-| `priority` | integer | Yes | No | 1 / number of fields under the CompetitionSport | Preference level; 1 is highest. Multiple fields may share a level; ties are handled randomly. Used levels must be consecutive starting at 1, with no gaps. |
+| `priority` | integer | Yes | No | Active: 1 / number of active fields under the CompetitionSport; archived: 0 | Preference level; 1 is highest. Multiple active fields may share a level; ties are handled randomly. Active levels must be consecutive starting at 1, with no gaps. |
 | `categoryIds` | array of strings | Yes | No | 0 / no fixed maximum | Categories this assignment may serve. An empty array means all Competition categories. Each ID must identify a category in this Competition; IDs must be unique. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves historical references when archived. |
 
-`CompetitionField.priority` is scoped to its CompetitionSport: duplicate levels are allowed, and the set of used levels must be gap-free from 1 through its highest level. A FieldVenue may be assigned more than once for the same CompetitionSport, representing multiple concrete playing areas at the same location.
+`CompetitionField.priority` is scoped to its CompetitionSport: duplicate levels are allowed, and the set of used active levels must be gap-free from 1 through its highest level. A FieldVenue may be assigned more than once for the same CompetitionSport, representing multiple concrete playing areas at the same location.
+
+For both CompetitionField and CompetitionReferee, archiving sets `priority` to `0`. Archived assignments do not count toward the active priority range. When a level becomes unused, renumber the remaining active levels to remove gaps while preserving their relative order and ties. On reactivation, assign the lowest active priority: one greater than the current highest active level, or `1` when there are no active assignments.
 
 Assignment validation requires that the CompetitionSport and FieldVenue belong to the same Consumer, and that the SportVariant's Sport is allowed by `FieldVenue.sportIds` unless the list is empty. The concrete field is scoped to exactly one CompetitionSport; it is not directly shared between sport variants. Games reference this CompetitionField and must satisfy its category eligibility.
 
@@ -318,7 +320,7 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 - `Consumer` → `FieldVenue`: reusable consumer-owned location; it can be used by competitions belonging to any Association of the same Consumer.
 - **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. A Competition assigns its association's reusable referees and Consumer's FieldVenues through these entities; a reusable resource can have separate assignments in multiple competitions.
 - **Confirmed:** an empty `categoryIds` on either assignment means the resource is eligible for all categories; it does not mean zero eligibility. A non-empty list identifies categories in that Competition.
-- CompetitionReferee priority is a competition-wide preference level: 1 is highest, ties are random, duplicate levels are allowed, and used levels must be consecutive starting at 1.
+- CompetitionReferee priority is a competition-wide preference level: among active assignments 1 is highest, ties are random, duplicate levels are allowed, and used levels must be consecutive starting at 1. Archived assignments have priority 0.
 - `CompetitionReferee.competitionSportIds` limits an assignment to selected CompetitionSports; an empty array means all. A Game may reference multiple eligible CompetitionReferees.
 - FieldVenue is a location; the specific room, pitch or court is represented by CompetitionField. FieldVenue has `sportIds`; an empty list allows all sports.
 - **Confirmed:** FieldVenue is owned directly by a Consumer, not by an Association. Its `consumerId` must match the Consumer that owns the Competition's Association when the venue is assigned to that Competition.
