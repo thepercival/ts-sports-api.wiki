@@ -27,7 +27,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `TeamCompetitor` | A competition entry that refers to a team. |
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. Team belongs to one Association; Person belongs to one Consumer and may be reused across that Consumer's Associations. |
-| `PlayerPeriod` | A person's membership of a Team during a period, with required start and end dates. A Team may have multiple PlayerPeriods; each refers to one Person. Detailed properties and date rules remain to be reviewed. |
+| `PlayerPeriod` | A person's player or coach role in a Team during a period, with required start and end dates. A Team may have multiple PlayerPeriods; each refers to one Person. |
 | `CompetitionReferee` | A competition's assignment of one of its Association's Referees. A Referee has at most one assignment per Competition. Assignments contain competition-wide priority, sport-variant applicability and category eligibility; a Game may reference multiple assignments rather than the reusable referee record directly. |
 | `CompetitionSport` | A competition's selection of exactly one SportVariant. A Competition may have multiple CompetitionSports. Its agreed base properties are listed below; additional per-competition rules are still under review. |
 | `CompetitionField` | A competition's assignment of one Consumer-owned FieldVenue under exactly one `CompetitionSport`, and therefore exactly one selected SportVariant within that competition. One CompetitionSport can have multiple CompetitionFields; a FieldVenue can have multiple assignments, including multiple concrete playing areas for the same SportVariant. Holds competition-specific priority and category eligibility; games reference this assignment, not the reusable venue directly. |
@@ -304,7 +304,7 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 - A Competition may select a given SportVariant at most once. Enforce uniqueness of the (`competitionId`, `sportVariantId`) pair; different variants of the same Sport may still both be selected.
 - The SportVariant's Sport must be in the Competition's League `sportIds`. Every League sport must be represented by at least one active CompetitionSport; no other sport may be selected.
 - This coverage is required at Competition creation: create the Competition and its initial selections as one atomic operation. API request shapes remain to be designed.
-- An active selection cannot be removed or archived if it is the last active CompetitionSport for its League sport. Add another active selection for that sport first; preserve existing references when archiving the old selection.
+- An active selection cannot be removed or archived if doing so would leave its League sport without an active CompetitionSport. Add a replacement first or replace it atomically, ensuring the resulting Competition still covers every League sport; preserve historical references when archiving the old selection.
 - A Competition may select multiple variants of one League sport or variants of different sports in that League.
 - These are base selection properties only. Do not duplicate variant IDs on Competition. Field assignments, scheduling policy and other sport-specific competition settings remain separate entities/configuration and are reviewed separately.
 - All four properties are required in complete JSON; none is nullable. Request shapes and generated/defaulted values belong to the later API contract.
@@ -391,7 +391,7 @@ A reusable team belonging to one Association. It participates in competitions th
 - Trim human-readable text and count Unicode code points; use null for an absent shortName.
 - A Team may participate in multiple competitions through separate TeamCompetitors. Temporary doubles sides made from individual competitors are game sides, not persistent Teams.
 - `countryCode` is not included for now; revisit if needed for country teams.
-- **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required start date and end date. Periods preserve team-membership history. No PlayerPeriods for the same Person may overlap, even when they refer to different Teams. Nested-versus-separate response representation remains to be reviewed.
+- **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required role, start date and end date. Periods preserve team-membership history. Overlap is permitted, including for the same Person and Team; any overlap restrictions are the Consumer's responsibility. Nested-versus-separate response representation remains to be reviewed.
 - Required fields above describe the complete JSON representation; create/update request shapes remain to be designed.
 
 ### Person — agreed JSON properties
@@ -426,13 +426,14 @@ A Consumer-owned person who can participate individually through PersonCompetito
 
 ### PlayerPeriod — agreed JSON properties
 
-A period during which a Person plays for a Team.
+A period during which a Person has a player or coach role in a Team.
 
 | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
 | `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
 | `teamId` | string | Yes | No | 1 / 128; no whitespace | Team reference. |
 | `personId` | string | Yes | No | 1 / 128; no whitespace | Person reference. |
+| `role` | string enum | Yes | No | `player` or `coach` | Role of the Person in this Team during the period. |
 | `startDate` | string, YYYY-MM-DD | Yes | No | Valid calendar date; year 0001–9999 | Inclusive first day. |
 | `endDate` | string, YYYY-MM-DD | Yes | No | Valid calendar date; year 0001–9999; at least startDate | Inclusive last day. |
 | `position` | string or null | Yes | Yes | 0 / 25; non-null values are 1–25 | Optional free-text position/role for this team-membership period; null when absent. |
@@ -442,6 +443,7 @@ A period during which a Person plays for a Team.
   "id": "player-period-123",
   "teamId": "team-padel-1",
   "personId": "person-456",
+  "role": "player",
   "startDate": "2026-08-01",
   "endDate": "2027-07-31",
   "position": null
@@ -450,9 +452,9 @@ A period during which a Person plays for a Team.
 
 Business rules:
 
-- Each PlayerPeriod links one Team and one Person and has a required start date and end date, preserving team-membership history.
+- Each PlayerPeriod links one Team and one Person and has a required role, start date and end date, preserving team-membership history.
 - Dates are inclusive; a one-day period is allowed. No timezone or time-of-day is stored.
-- No PlayerPeriods for the **same Person** may overlap, even when they refer to different Teams or Associations belonging to that Consumer. Because endpoints are inclusive, a shared boundary date overlaps; adjacent periods must start at least one calendar day after the previous end. Enforce this when creating or changing a period.
+- PlayerPeriods may overlap, including periods for the same Person and Team. Any restrictions on overlap are enforced by the Consumer, not the shared domain.
 - A team change uses a new PlayerPeriod; retain the earlier period. No `isArchived` property; the end date determines when membership ends.
 - `position` is free text, not a sport-specific enum; trim it and count Unicode code points. An absent value is null, not an empty string. No shirt-number property is included.
 - Complete JSON versus create/update request shapes and nested-versus-separate responses remain separate API-contract decisions.
