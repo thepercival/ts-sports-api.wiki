@@ -15,7 +15,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 
 | Entity | Description |
 |---|---|
-| `Sport` | A shared administrator-managed activity definition. Agreed JSON properties: `id`, `name`, nullable `description`, `isArchived`. No association ownership or gameplay configuration; see the [Sport definition](Sport-definition). |
+| `Sport` | A shared administrator-managed activity definition. Agreed base JSON properties: `id`, `name`, nullable `description`, `isArchived`. No association ownership or fixed interaction mode or team flag; scoring configuration placement remains open. See the [Sport definition](Sport-definition). |
 | `SportVariant` | An administrator-managed reusable format of one sport, including interaction mode and participation composition. Placement of result, outcome and standing rules and their schema remain to be designed. |
 | `Association` | Governing organisation and organizational scope for leagues, seasons and referees. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
 | `Referee` | An association-specific referee role referencing a Person, distinct from its assignment to a particular competition. |
