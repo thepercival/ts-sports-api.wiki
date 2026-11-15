@@ -283,6 +283,7 @@ A Competition is an edition of a League in a Season. Its `startDateTime` is the 
 - The League's sports must all be represented by the competition's selected variants, with no variants of other sports. All competitors have the competition's one kind.
 - No general 3–40 competitor limit is adopted from PHP. Additional game and sport-rule restrictions remain applicable.
 - The API keeps `Competition.startDateTime` equal to the earliest scheduled Game start time, including scheduled Games that are later cancelled. Recalculate it when scheduled Games or their start times change or are removed; when no Game start is scheduled, it is null.
+- An archived Competition and its participants, assignments, Games and results remain accessible. While archived, no new participants, assignments or Games may be added and no new schedules generated. Archiving does not automatically delete or cancel existing Games. Reactivation makes the Competition editable again under the applicable rules. Permitted changes to existing Games and results, including corrections, remain to be designed with Game and authorization.
 - A `Competition.startDateTime` value must use the same time-zone-aware date-time format as Game start times. Game start times must fall within the Season's inclusive dates, comparing the calendar date represented in each timestamp's explicit offset.
 - Complete JSON versus create/update request shapes also remain separate API-contract decisions.
 
