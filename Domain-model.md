@@ -303,6 +303,8 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 - Every CompetitionSport refers to exactly one Competition and one SportVariant. No separate `sportId`; that is derived from the SportVariant.
 - A Competition may select a given SportVariant at most once. Enforce uniqueness of the (`competitionId`, `sportVariantId`) pair; different variants of the same Sport may still both be selected.
 - The SportVariant's Sport must be in the Competition's League `sportIds`. Every League sport must be represented by at least one active CompetitionSport; no other sport may be selected.
+- This coverage is required at Competition creation: create the Competition and its initial selections as one atomic operation. API request shapes remain to be designed.
+- An active selection cannot be removed or archived if it is the last active CompetitionSport for its League sport. Add another active selection for that sport first; preserve existing references when archiving the old selection.
 - A Competition may select multiple variants of one League sport or variants of different sports in that League.
 - These are base selection properties only. Do not duplicate variant IDs on Competition. Field assignments, scheduling policy and other sport-specific competition settings remain separate entities/configuration and are reviewed separately.
 - All four properties are required in complete JSON; none is nullable. Request shapes and generated/defaulted values belong to the later API contract.
