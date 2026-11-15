@@ -106,6 +106,8 @@ CompetitionReferee assigns one Association-owned Referee to one Competition. The
 
 Within a Competition, each Referee may have at most one CompetitionReferee assignment. Update or reactivate that assignment to change its priority or applicability; do not create a duplicate assignment for the same Referee.
 
+`competitionSportIds` and `categoryIds` are independent filters: the assignment is eligible for every combination of an allowed CompetitionSport and an allowed Category. An empty list means all values in that dimension. The model does not express specific sport-category pairs.
+
 `priority` describes preference across all CompetitionReferee assignments in the Competition, regardless of their `competitionSportIds` and `categoryIds`. If there are `N` assigned referees, each priority is between 1 and `N`; duplicate levels are allowed, and the set of used levels must be gap-free from 1 through its highest level. Within a Game, only assignments applicable to its CompetitionSport and category are eligible.
 
 ### FieldVenue — agreed JSON properties
@@ -158,7 +160,7 @@ FieldVenue represents the location, not the capacity unit. Scheduling capacity a
 
 ### CompetitionField — agreed JSON properties
 
-A CompetitionField identifies one concrete room, pitch or court at a reusable FieldVenue, for exactly one selected SportVariant in a Competition. `name` is the normal display name; `shortName` is an optional compact label. A Consumer may require short names through its own input rules, but they are not required by the shared domain contract.
+A CompetitionField identifies one concrete room, pitch or court at a reusable FieldVenue, for exactly one selected SportVariant in a Competition. Within that Competition each CompetitionField represents a distinct physical playing area; the same physical area is not represented by separate CompetitionFields for different SportVariants. No separate reusable Field entity is required for this model. Detecting shared use of a physical area across different Competitions remains an open question. `name` is the normal display name; `shortName` is an optional compact label. A Consumer may require short names through its own input rules, but they are not required by the shared domain contract.
 
 | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
