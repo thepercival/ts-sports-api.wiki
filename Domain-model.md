@@ -156,11 +156,11 @@ Its `sportIds` are Sport IDs, not SportVariant IDs; an empty list means the loca
 
 Its CompetitionField assignment references exactly one `competitionSportId`; that CompetitionSport identifies the selected variant and owning competition. The FieldVenue's `consumerId` must match the Consumer that owns the Competition's Association. The selected variant's Sport must be allowed by the FieldVenue's `sportIds`, unless the list is empty. Games use a CompetitionField matching their CompetitionSport and category eligibility; see the CompetitionField properties below.
 
-FieldVenue represents the location, not the capacity unit. Scheduling capacity and overlap should therefore be evaluated against the concrete CompetitionField (room, pitch or court), not against the shared location as a whole.
+FieldVenue represents the location, not the capacity unit. Within a Competition, scheduling capacity and overlap concern the concrete CompetitionField (room, pitch or court), not the shared location as a whole. A shared FieldVenue can also help review use across Competitions, but it does not identify which physical playing area is used; simultaneous Games at the same venue do not necessarily conflict. The exact venue-level facilities remain open.
 
 ### CompetitionField — agreed JSON properties
 
-A CompetitionField identifies one concrete room, pitch or court at a reusable FieldVenue, for exactly one selected SportVariant in a Competition. Within that Competition each CompetitionField represents a distinct physical playing area; the same physical area is not represented by separate CompetitionFields for different SportVariants. No separate reusable Field entity is required for this model. Detecting shared use of a physical area across different Competitions remains an open question. `name` is the normal display name; `shortName` is an optional compact label. A Consumer may require short names through its own input rules, but they are not required by the shared domain contract.
+A CompetitionField identifies one concrete room, pitch or court at a reusable FieldVenue, for exactly one selected SportVariant in a Competition. Within that Competition each CompetitionField represents a distinct physical playing area; the same physical area is not represented by separate CompetitionFields for different SportVariants. No separate reusable Field entity or cross-Competition identification of the same physical field is required. `name` is the normal display name; `shortName` is an optional compact label. A Consumer may require short names through its own input rules, but they are not required by the shared domain contract.
 
 | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
