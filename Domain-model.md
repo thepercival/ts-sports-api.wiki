@@ -308,7 +308,7 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 - A Competition may select multiple variants of one League sport or variants of different sports in that League.
 - These are base selection properties only. Do not duplicate variant IDs on Competition. Field assignments, scheduling policy and other sport-specific competition settings remain separate entities/configuration and are reviewed separately.
 - All four properties are required in complete JSON; none is nullable. Request shapes and generated/defaulted values belong to the later API contract.
-- SportVariant definitions are immutable after their first use by a CompetitionSport. To change a used definition, an administrator creates a new variant with a new ID and archives the old one. Existing CompetitionSports continue to reference the archived variant; no revision property or rule snapshot is needed.
+- SportVariant rule definitions are immutable after their first use by a CompetitionSport. To change used rules, an administrator creates a new variant with a new ID and archives the old one. Name and description remain editable, including for corrections; existing CompetitionSports continue to reference the old variant. No revision property or rule snapshot is currently required.
 
 ### Association hierarchy and reusable resources
 

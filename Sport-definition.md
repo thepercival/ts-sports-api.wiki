@@ -73,7 +73,7 @@ A `SportVariant` is a reusable, named ruleset for playing a sport in a particula
 | `interactionMode` | string enum | Yes | No | Exactly one of the three defined values | `headToHead`, `performanceComparison` or `fieldContest`. |
 | `participation` | object | Yes | No | Mode-specific fields below | Competitor kind and legal game composition. |
 
-Scoring/outcome rules belong to the variant, but their properties are not agreed yet. Earlier suggested `resultDefinition`, `outcomeRules` and `defaultStandingRules` remain conceptual responsibilities, not finalized JSON fields. A variant's definition is immutable after its first use by a CompetitionSport; changes require a new variant with a new ID, and the old variant is archived. Existing CompetitionSports continue to reference the old variant, so no revision property or rule snapshot is needed.
+Scoring/outcome rules belong to the variant, but their properties are not agreed yet. Earlier suggested `resultDefinition`, `outcomeRules` and `defaultStandingRules` remain conceptual responsibilities, not finalized JSON fields. A variant's rule definition is immutable after its first use by a CompetitionSport; rule changes require a new variant with a new ID, and the old variant is archived. Name and description may still be corrected. Existing CompetitionSports continue to reference the old variant; no revision property or rule snapshot is currently required.
 
 `participation`, `resultDefinition`, `outcomeRules` and `defaultStandingRules` are rule/value definitions, not necessarily separately persisted entities. They must select supported, validated ts-sports calculation strategies; administrators cannot supply executable code or arbitrary formulas.
 
@@ -211,11 +211,11 @@ Association
                  └─ recorded results
 ```
 
-- `CompetitionSport` selects exactly one variant belonging to its selected sport. A Competition may select each SportVariant at most once (unique `competitionId` + `sportVariantId`); different variants of one Sport may both be selected. Its agreed base JSON properties are `id`, `competitionId`, `sportVariantId` and `isArchived`; no effective-rule snapshot or revision/version metadata is needed because used variants are immutable.
+- `CompetitionSport` selects exactly one variant belonging to its selected sport. A Competition may select each SportVariant at most once (unique `competitionId` + `sportVariantId`); different variants of one Sport may both be selected. Its agreed base JSON properties are `id`, `competitionId`, `sportVariantId` and `isArchived`; no effective-rule snapshot or revision/version metadata is currently required because used variant rules are immutable.
 - League defines the set of Sports through `sportIds`. A competition selects one or more non-archived sport variants through `CompetitionSport`, covering every League sport without introducing another sport. These may be variants of the same sport or different League sports; no new Sport or SportVariant is created by that selection. A different set of sports requires a new League; League does not store variant IDs. Existing CompetitionSports may continue referencing an archived variant.
 - At creation, a Competition and its initial CompetitionSport selections must be created atomically, covering every League sport. Before removing or archiving the last active selection for a sport, add another active selection first or replace it atomically, preserving sport coverage and historical references.
 - Any competition-specific rules beyond variant selection, and whether/how overrides work, remain to be designed. A different interaction mode or competitor kind requires another variant, not an arbitrary override.
-- Once a SportVariant is referenced by any CompetitionSport, its rule definition cannot be edited or overwritten. A changed rule set is a new SportVariant identity; archiving prevents new selection but does not invalidate existing references.
+- Once a SportVariant is referenced by any CompetitionSport, its rule definition cannot be edited or overwritten. A changed rule set is a new SportVariant identity; name and description corrections are still allowed. Archiving prevents new selection but does not invalidate existing references. Direct database changes must also respect the rule immutability invariant.
 - Each game selects exactly one `CompetitionSport`; scheduling, entry validation and result processing use that selection consistently.
 - Head-to-head games validate two sides and their entry counts; performance-comparison and field-contest games validate their own entry counts and per-entry results. A place cannot appear twice in the same game.
 - Scheduling policies such as round-robin, knockout, games-per-entry, heats and cyclic partner rotation are separate from interaction mode. "All in one game" is a scheduling choice, not sufficient to identify a race versus independent performance.
@@ -266,7 +266,7 @@ Detailed lifecycle workflow (schema still to be designed):
 3. Define result measurements, game outcome rules and optional standing defaults.
 4. Validate the complete definition before making it selectable; archived sports/variants cannot be selected for new competition configurations.
 5. Create a CompetitionSport selecting its variant; configure any separately designed competition-specific rules.
-6. Preserve historical rules by prohibiting edits to variants already referenced by CompetitionSports; create a new variant ID for changes and archive the old definition instead of deleting it.
+6. Preserve historical rules by prohibiting rule edits to variants already referenced by CompetitionSports; create a new variant ID for rule changes and archive the old definition instead of deleting it. Name and description may still be corrected.
 
 Validation must reject incompatible combinations with explicit errors: team roster rules on person entries, opposing-side settings on performance-comparison/field-contest formats, invalid competitor counts/bounds, undefined time units, unsupported calculation strategies, and a variant whose competitor kind conflicts with its competition. Catalogue references are shared, not restricted by association ownership.
 
