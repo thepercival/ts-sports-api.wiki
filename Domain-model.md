@@ -395,6 +395,7 @@ A reusable team belonging to one Association. It participates in competitions th
 
 - Trim human-readable text and count Unicode code points; use null for an absent shortName.
 - A Team may participate in multiple competitions through separate TeamCompetitors. Temporary doubles sides made from individual competitors are game sides, not persistent Teams.
+- Archiving a Team prevents new competition entries and new PlayerPeriods, but existing TeamCompetitors remain usable in their Competitions and existing PlayerPeriods are not automatically ended. Stopping an existing participation is a separate action.
 - `countryCode` is not included for now; revisit if needed for country teams.
 - **Team membership:** a Team can have multiple PlayerPeriods, each referring to one Person and recording a required role, start date and end date. Periods preserve team-membership history. Overlap is permitted, including for the same Person and Team; any overlap restrictions are the Consumer's responsibility. Nested-versus-separate response representation remains to be reviewed.
 - Required fields above describe the complete JSON representation; create/update request shapes remain to be designed.
