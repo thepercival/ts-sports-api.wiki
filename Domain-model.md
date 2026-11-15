@@ -86,7 +86,7 @@ An association-specific referee role for a Person, reusable across that associat
 
 The referee's name is derived from Person; Referee does not duplicate name fields. A person can be both a player and a referee. Archiving this association role preserves its history without archiving the Person or the person's player participation.
 
-An archived Referee cannot be added to a new Competition. Existing active CompetitionReferee assignments remain active and eligible for new Games in their Competition. To stop using the Referee in an existing Competition, archive its CompetitionReferee separately; existing Game references are retained and the assignment priority lifecycle applies.
+An archived Referee cannot receive a new CompetitionReferee assignment, including in an existing Competition, and an archived assignment cannot be reactivated until the Referee is reactivated. Existing active CompetitionReferee assignments remain active and eligible for new Games in their Competition. To stop using the Referee in an existing Competition, archive its CompetitionReferee separately; existing Game references are retained and the assignment priority lifecycle applies.
 
 Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
 
@@ -160,7 +160,7 @@ Its `sportIds` are Sport IDs, not SportVariant IDs; an empty list means the loca
 
 Its CompetitionField assignment references exactly one `competitionSportId`; that CompetitionSport identifies the selected variant and owning competition. The FieldVenue's `consumerId` must match the Consumer that owns the Competition's Association. The selected variant's Sport must be allowed by the FieldVenue's `sportIds`, unless the list is empty. Games use a CompetitionField matching their CompetitionSport and category eligibility; see the CompetitionField properties below.
 
-An archived FieldVenue cannot be selected for a new Competition. Existing active CompetitionFields at that location remain active and eligible for new Games in their Competition. To stop using a field in an existing Competition, archive its CompetitionField separately; existing Game references are retained and the assignment priority lifecycle applies.
+An archived FieldVenue cannot receive a new CompetitionField assignment, including in an existing Competition, and an archived assignment cannot be reactivated until the FieldVenue is reactivated. Existing active CompetitionFields at that location remain active and eligible for new Games in their Competition. To stop using a field in an existing Competition, archive its CompetitionField separately; existing Game references are retained and the assignment priority lifecycle applies.
 
 FieldVenue represents the location, not the capacity unit. Within a Competition, scheduling capacity and overlap concern the concrete CompetitionField (room, pitch or court), not the shared location as a whole. A shared FieldVenue can also help review use across Competitions, but it does not identify which physical playing area is used; simultaneous Games at the same venue do not necessarily conflict. No venue-level overview is required now; such facilities can be considered later if needed.
 
