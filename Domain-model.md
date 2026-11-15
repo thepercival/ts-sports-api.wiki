@@ -427,6 +427,7 @@ A Consumer-owned person who can participate individually through PersonCompetito
 - Derive the full name instead of storing a second `name` property.
 - `dateOfBirth` is not part of the target Person entity or its JSON representation, despite being present in the legacy PHP Person.
 - A Person may be referenced by Teams, PersonCompetitors and Referees only within the owning Consumer's scope. A PlayerPeriod's Person must have the same `consumerId` as the Association that owns its Team; a PersonCompetitor's Person must match the Consumer of the Competition's Association.
+- An archived Person is not used for new participations or roles, including new PersonCompetitors, Referees or PlayerPeriods. Existing participations, PlayerPeriods and Referee roles are retained and are not automatically stopped or archived; an existing active participation or referee assignment can continue until stopped separately. Archiving is not deletion of personal data; deletion remains to be designed separately.
 - PlayerPeriods link people to teams; PersonCompetitor represents individual competition entry. Complete JSON versus create/update request shapes remains a separate API-contract decision.
 
 ### PlayerPeriod — agreed JSON properties
