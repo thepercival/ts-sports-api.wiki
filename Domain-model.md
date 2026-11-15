@@ -60,6 +60,8 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 
 Children are queried through their `parentId`; do not store a duplicate `childrenIds` collection. Leagues, seasons and referees reference their Association through `associationId`. FieldVenue is Consumer-owned and references `consumerId` directly. JSON contains identifiers, not circular object references.
 
+An archived Association cannot receive new Leagues, Seasons, Referees or Competitions. Existing competitions and their active assignments continue to work and existing data is retained. Archiving does not cascade between parent and child Associations; each has its own status.
+
 ### Referee — agreed JSON properties
 
 An association-specific referee role for a Person, reusable across that association's competitions.
