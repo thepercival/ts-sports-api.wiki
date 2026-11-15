@@ -158,6 +158,8 @@ Its `sportIds` are Sport IDs, not SportVariant IDs; an empty list means the loca
 
 Its CompetitionField assignment references exactly one `competitionSportId`; that CompetitionSport identifies the selected variant and owning competition. The FieldVenue's `consumerId` must match the Consumer that owns the Competition's Association. The selected variant's Sport must be allowed by the FieldVenue's `sportIds`, unless the list is empty. Games use a CompetitionField matching their CompetitionSport and category eligibility; see the CompetitionField properties below.
 
+An archived FieldVenue cannot be selected for a new Competition. Existing active CompetitionFields at that location remain active and eligible for new Games in their Competition. To stop using a field in an existing Competition, archive its CompetitionField separately; existing Game references are retained and the assignment priority lifecycle applies.
+
 FieldVenue represents the location, not the capacity unit. Within a Competition, scheduling capacity and overlap concern the concrete CompetitionField (room, pitch or court), not the shared location as a whole. A shared FieldVenue can also help review use across Competitions, but it does not identify which physical playing area is used; simultaneous Games at the same venue do not necessarily conflict. No venue-level overview is required now; such facilities can be considered later if needed.
 
 ### CompetitionField — agreed JSON properties
