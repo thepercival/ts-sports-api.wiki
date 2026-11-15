@@ -28,7 +28,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `PersonCompetitor` | A competition entry that refers to a person. |
 | `Team` / `Person` | The underlying participant referenced by its corresponding competitor variant. Team belongs to one Association; Person belongs to one Consumer and may be reused across that Consumer's Associations. |
 | `PlayerPeriod` | A person's membership of a Team during a period, with required start and end dates. A Team may have multiple PlayerPeriods; each refers to one Person. Detailed properties and date rules remain to be reviewed. |
-| `CompetitionReferee` | A competition's assignment of one of its Association's Referees. Contains competition-specific priority and category eligibility; games reference this assignment, not the reusable referee record directly. |
+| `CompetitionReferee` | A competition's assignment of one of its Association's Referees. A Referee has at most one assignment per Competition. Assignments contain competition-wide priority, sport-variant applicability and category eligibility; a Game may reference multiple assignments rather than the reusable referee record directly. |
 | `CompetitionSport` | A competition's selection of exactly one SportVariant. A Competition may have multiple CompetitionSports. Its agreed base properties are listed below; additional per-competition rules are still under review. |
 | `CompetitionField` | A competition's assignment of one Consumer-owned FieldVenue under exactly one `CompetitionSport`, and therefore exactly one selected SportVariant within that competition. One CompetitionSport can have multiple CompetitionFields; a FieldVenue can have multiple assignments, including multiple concrete playing areas for the same SportVariant. Holds competition-specific priority and category eligibility; games reference this assignment, not the reusable venue directly. |
 
@@ -92,18 +92,21 @@ Initial length values above follow PHP declarations as requested. All string IDs
 
 ### CompetitionReferee — agreed JSON properties
 
-CompetitionReferee assigns one Association-owned Referee to one Competition. The Referee must belong to the same Association as the Competition's League and Season.
+CompetitionReferee assigns one Association-owned Referee to one Competition. The Referee must belong to the same Association as the Competition's League and Season. The assignment may apply to all or a selected subset of that Competition's SportVariants and categories.
 
 | Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
 |---|---|---|---|---|---|
 | `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
 | `competitionId` | string | Yes | No | 1 / 128; no whitespace | Owning Competition. |
 | `refereeId` | string | Yes | No | 1 / 128; no whitespace | Assigned Referee; must belong to the Competition's Association. |
-| `priority` | integer | Yes | No | 1 / number of assigned referees | Priority level; 1 is highest. Multiple referees may share a level; ties are handled randomly. Used levels must be consecutive starting at 1, with no gaps. |
+| `competitionSportIds` | array of strings | Yes | No | 0 / no fixed maximum | Sport selections this assignment may serve. An empty array means all CompetitionSports. Each ID must identify a CompetitionSport in this Competition; IDs must be unique. |
+| `priority` | integer | Yes | No | 1 / number of assigned referees in the Competition | Competition-wide priority level; 1 is highest. Multiple referees may share a level; ties are handled randomly. Used levels must be consecutive starting at 1, with no gaps. |
 | `categoryIds` | array of strings | Yes | No | 0 / no fixed maximum | Categories this assignment may serve. An empty array means all Competition categories. Each ID must identify a category in this Competition. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves historical references when archived. |
 
-`priority` describes preference, not ordering among referees with the same priority. If there are `N` assigned referees, each priority is between 1 and `N`; duplicate levels are allowed, and the set of used levels must be gap-free from 1 through its highest level.
+Within a Competition, each Referee may have at most one CompetitionReferee assignment. Update or reactivate that assignment to change its priority or applicability; do not create a duplicate assignment for the same Referee.
+
+`priority` describes preference across all CompetitionReferee assignments in the Competition, regardless of their `competitionSportIds` and `categoryIds`. If there are `N` assigned referees, each priority is between 1 and `N`; duplicate levels are allowed, and the set of used levels must be gap-free from 1 through its highest level. Within a Game, only assignments applicable to its CompetitionSport and category are eligible.
 
 ### FieldVenue — agreed JSON properties
 
@@ -168,7 +171,7 @@ A CompetitionField identifies one concrete room, pitch or court at a reusable Fi
 | `categoryIds` | array of strings | Yes | No | 0 / no fixed maximum | Categories this assignment may serve. An empty array means all Competition categories. Each ID must identify a category in this Competition; IDs must be unique. |
 | `isArchived` | boolean | Yes | No | false or true | Defaults to false; preserves historical references when archived. |
 
-`priority` follows the CompetitionReferee rule, within its CompetitionSport: duplicate levels are allowed, and the set of used levels must be gap-free from 1 through its highest level. A FieldVenue may be assigned more than once for the same CompetitionSport, representing multiple concrete playing areas at the same location.
+`CompetitionField.priority` is scoped to its CompetitionSport: duplicate levels are allowed, and the set of used levels must be gap-free from 1 through its highest level. A FieldVenue may be assigned more than once for the same CompetitionSport, representing multiple concrete playing areas at the same location.
 
 Assignment validation requires that the CompetitionSport and FieldVenue belong to the same Consumer, and that the SportVariant's Sport is allowed by `FieldVenue.sportIds` unless the list is empty. The concrete field is scoped to exactly one CompetitionSport; it is not directly shared between sport variants. Games reference this CompetitionField and must satisfy its category eligibility.
 
@@ -313,7 +316,8 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 - `Consumer` → `FieldVenue`: reusable consumer-owned location; it can be used by competitions belonging to any Association of the same Consumer.
 - **Confirmed:** CompetitionReferee and CompetitionField remain domain entities. A Competition assigns its association's reusable referees and Consumer's FieldVenues through these entities; a reusable resource can have separate assignments in multiple competitions.
 - **Confirmed:** an empty `categoryIds` on either assignment means the resource is eligible for all categories; it does not mean zero eligibility. A non-empty list identifies categories in that Competition.
-- CompetitionReferee priority is a preference level: 1 is highest, ties are random, duplicate levels are allowed, and used levels must be consecutive starting at 1.
+- CompetitionReferee priority is a competition-wide preference level: 1 is highest, ties are random, duplicate levels are allowed, and used levels must be consecutive starting at 1.
+- `CompetitionReferee.competitionSportIds` limits an assignment to selected CompetitionSports; an empty array means all. A Game may reference multiple eligible CompetitionReferees.
 - FieldVenue is a location; the specific room, pitch or court is represented by CompetitionField. FieldVenue has `sportIds`; an empty list allows all sports.
 - **Confirmed:** FieldVenue is owned directly by a Consumer, not by an Association. Its `consumerId` must match the Consumer that owns the Competition's Association when the venue is assigned to that Competition.
 - Parent/child relations do not automatically grant access to or inherit referees, leagues or seasons. A CompetitionReferee's referee must belong to the Competition's own Association. A FieldVenue is shared within its Consumer scope and may be used by a Competition only when the Consumer IDs match.
@@ -461,11 +465,11 @@ The existing php-sports model is useful prior art: it defines a shared `Competit
 
 - `Association` → `League` and `Association` → `Season`; each league and season belongs to exactly one association.
 - A `Competition` combines a league and a season from the same association. Reject league/season combinations from different associations; an identical season label does not make two associations' seasons the same entity.
-- `Competition` → `CompetitionReferee` (competition-scoped assignments).
+- `Competition` → `CompetitionReferee` (competition-scoped assignments with sport-variant applicability).
 - `Competition` → `CompetitionReferee`, and `Competition` → `CompetitionSport` → `CompetitionField`; the same competition resources may be shared across multiple categories.
 - **Confirmed rule for ts-sports:** each `CompetitionField` and `CompetitionReferee` records which categories it is allowed to serve; game assignment must respect that category eligibility.
 - `Competition` → one homogeneous collection of `Competitor` entries, all of the same subtype.
-- Games may reference a `CompetitionReferee` and a `CompetitionField`; those references must belong to the same competition and be eligible for the game's category.
+- Games may reference multiple `CompetitionReferee` assignments and at most one `CompetitionField`; each reference must belong to the same competition and satisfy applicable SportVariant/category eligibility.
 
 This category-eligibility rule is a ts-sports requirement. The inspected php-sports `CompetitionField` and `CompetitionReferee` classes do not currently model category eligibility.
 
@@ -493,7 +497,7 @@ Competition-format policies also belong to this logic: king-of-the-court court m
 
 | Entity | Description |
 |---|---|
-| `Game` (detail view) | The match itself, incl. start time and optional references to its competition's `CompetitionField` and `CompetitionReferee`; each reference must be allowed for the game's category (there is no separate planning concept) |
+| `Game` (detail view) | The match itself, incl. start time and an optional `CompetitionField` plus multiple eligible `CompetitionReferee` assignments; references must be allowed for the game's SportVariant and category (there is no separate planning concept) |
 | `GamePlace` | Participation of a place in a game; identifies its opposing side for head-to-head variants, otherwise represents an independently classified entry. Temporary sides may group individual competitors; membership is preserved per game. |
 | `Score` | Recorded game result data, possibly per phase/attempt (sets, periods); the Sport proposal requires typed measurements/statuses and distinguishes recorded results, game outcomes and cross-game standings. |
 | `Period` / phases | Halves, sets, extra time, shoot-out |
