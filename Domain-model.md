@@ -112,7 +112,7 @@ Within a Competition, each Referee may have at most one CompetitionReferee assig
 
 `competitionSportIds` and `categoryIds` are independent filters: the assignment is eligible for every combination of an allowed CompetitionSport and an allowed Category. An empty list means all values in that dimension. The model does not express specific sport-category pairs.
 
-`priority` describes preference across active CompetitionReferee assignments in the Competition, regardless of their `competitionSportIds` and `categoryIds`. If there are `N` active assigned referees, each active priority is between 1 and `N`; duplicate levels are allowed, and the set of used active levels must be gap-free from 1 through its highest level. Within a Game, only assignments applicable to its CompetitionSport and category are eligible.
+`priority` describes preference across active CompetitionReferee assignments in the Competition, regardless of their `competitionSportIds` and `categoryIds`. If there are `N` active assigned referees, each active priority is between 1 and `N`; duplicate levels are allowed, and the set of used active levels must be gap-free from 1 through its highest level. Assignment to a Game requires eligibility for its CompetitionSport and category.
 
 ### FieldVenue — agreed JSON properties
 
@@ -185,7 +185,9 @@ A CompetitionField identifies one concrete room, pitch or court at a reusable Fi
 
 For both CompetitionField and CompetitionReferee, archiving sets `priority` to `0`. Archived assignments do not count toward the active priority range. When a level becomes unused, renumber the remaining active levels to remove gaps while preserving their relative order and ties. On reactivation, assign the lowest active priority: one greater than the current highest active level, or `1` when there are no active assignments.
 
-Assignment validation requires that the CompetitionSport and FieldVenue belong to the same Consumer, and that the SportVariant's Sport is allowed by `FieldVenue.sportIds` unless the list is empty. The concrete field is scoped to exactly one CompetitionSport; it is not directly shared between sport variants. Games reference this CompetitionField and must satisfy its category eligibility.
+Assignment validation requires that the CompetitionSport and FieldVenue belong to the same Consumer, and that the SportVariant's Sport is allowed by `FieldVenue.sportIds` unless the list is empty. The concrete field is scoped to exactly one CompetitionSport; it is not directly shared between sport variants. Assignment to a Game requires category eligibility.
+
+The effect of changing CompetitionReferee or CompetitionField eligibility filters on already planned Games remains open for the later planning and Game walkthrough. Planning may be performed for a full round, part of a round or manually.
 
 This Competition-wide uniqueness scope carries forward the legacy API's field-name availability rule.
 
