@@ -73,7 +73,7 @@ A `SportVariant` is a reusable, named ruleset for playing a sport in a particula
 | `interactionMode` | string enum | Yes | No | Exactly one of the three defined values | `headToHead`, `performanceComparison` or `fieldContest`. |
 | `participation` | object | Yes | No | Mode-specific fields below | Competitor kind and legal game composition. |
 
-Scoring/outcome rules belong to the variant, but their properties are not agreed yet. Earlier suggested `resultDefinition`, `outcomeRules` and `defaultStandingRules` remain conceptual responsibilities, not finalized JSON fields. A variant's rule definition is immutable after its first use by a CompetitionSport; rule changes require a new variant with a new ID, and the old variant is archived. Name and description may still be corrected. Existing CompetitionSports continue to reference the old variant; no revision property or rule snapshot is currently required.
+Result and game-outcome rules belong to the variant; the variant may also supply recommended standing defaults. Their exact properties are not agreed yet. Earlier suggested `resultDefinition`, `outcomeRules` and `defaultStandingRules` remain conceptual responsibilities, not finalized JSON fields. A variant's rule definition is immutable after its first use by a CompetitionSport; rule changes require a new variant with a new ID, and the old variant is archived. Name and description may still be corrected. Existing CompetitionSports continue to reference the old variant; no revision property or rule snapshot is currently required.
 
 `participation`, `resultDefinition`, `outcomeRules` and `defaultStandingRules` are rule/value definitions, not necessarily separately persisted entities. They must select supported, validated ts-sports calculation strategies; administrators cannot supply executable code or arbitrary formulas.
 
@@ -156,6 +156,14 @@ These are three separate responsibilities:
 1. **Result recording** stores the facts: goals, points, elapsed time, finish position, sets, attempts and result status.
 2. **Outcome rules** interpret those facts for one game: winner/loser/draw or an ordered classification. This is not only a standings concern.
 3. **Standing rules** aggregate games: league points, best attempt, cumulative time, race points, tie-breakers and qualification ordering. Calculated standings remain logic, not stored entities.
+
+Agreed direction for configuration, with the exact schema and lifecycle still to be designed:
+
+- The `SportVariant` defines permitted results and how a game outcome is determined. It may provide recommended default standing rules; not all sports use win/draw points.
+- A `CompetitionSport` has its own standing configuration, initially populated from available variant defaults. The competition can choose different standing rules without changing the shared variant. For example, football may use 2/1/0 instead of the recommended 3/1/0.
+- A competition `Round` can have a standing configuration based on its `CompetitionSport` settings where different rules are needed. How this is represented and how rules are selected for calculation remain to be designed.
+- `Game` records the actual result and status. Game outcome interpretation and standing calculation use the applicable rules; a standing is not stored as a second source of truth on each Game.
+- A change to essential game or outcome rules requires a different SportVariant, not a standing override. The effect of changing standing configurations on historical standings remains open for the Game and ranking discussions; configurations must not silently reinterpret history.
 
 The result definition must specify measurement type, unit and precision; never store ambiguous "points" or "time" without their meaning. Prefer exact integer units where suitable, such as elapsed milliseconds. Support multiple measurements when necessary, rather than forcing every result into one scalar.
 
@@ -265,7 +273,7 @@ Detailed lifecycle workflow (schema still to be designed):
 2. Add a variant, choosing interaction mode and participation composition.
 3. Define result measurements, game outcome rules and optional standing defaults.
 4. Validate the complete definition before making it selectable; archived sports/variants cannot be selected for new competition configurations.
-5. Create a CompetitionSport selecting its variant; configure any separately designed competition-specific rules.
+5. Create a CompetitionSport selecting its variant; initialize its standing configuration from available defaults and configure competition-specific standing rules. The exact configuration schema remains to be designed.
 6. Preserve historical rules by prohibiting rule edits to variants already referenced by CompetitionSports; create a new variant ID for rule changes and archive the old definition instead of deleting it. Name and description may still be corrected.
 
 Validation must reject incompatible combinations with explicit errors: team roster rules on person entries, opposing-side settings on performance-comparison/field-contest formats, invalid competitor counts/bounds, undefined time units, unsupported calculation strategies, and a variant whose competitor kind conflicts with its competition. Catalogue references are shared, not restricted by association ownership.
@@ -280,6 +288,8 @@ Inspected local source corresponds to:
 - [php-sports Sport](https://github.com/thepercival/php-sports/blob/master/domain/Sport.php) and [php-sports-helpers GameMode](https://github.com/thepercival/php-sports-helpers/blob/master/domain/GameMode.php).
 
 Both inspected libraries use `single`, `against` and `allInOneGame` modes and put a team flag and mode defaults on Sport. The PHP Sport also contains sport-specific scoring defaults. CompetitionSport already demonstrates the useful separation between reusable sport data and competition configuration.
+
+In ngx-sport, `CompetitionSport` carries default ranking points and a points-calculation mode. Its round-specific `AgainstQualifyConfig` is initialized from those defaults for a first round or copied from a previous configuration; a separate round-specific `ScoreConfig` configures score direction, maximum and optional sub-scores. Ranking calculations use game scores and the applicable configuration. These are legacy implementations, not the new schema: typed measurements, result statuses and a general race-classification model still need to be designed.
 
 This proposal retains that separation but deliberately moves participation and rules to variants and distinguishes interaction from scheduling. There is **no automatic one-to-one migration**: `against` suggests `headToHead`, but `single`/`allInOneGame` require examining the actual rules to choose between `performanceComparison` and `fieldContest`.
 
