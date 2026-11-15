@@ -84,6 +84,8 @@ An association-specific referee role for a Person, reusable across that associat
 
 The referee's name is derived from Person; Referee does not duplicate name fields. A person can be both a player and a referee. Archiving this association role preserves its history without archiving the Person or the person's player participation.
 
+An archived Referee cannot be added to a new Competition. Existing active CompetitionReferee assignments remain active and eligible for new Games in their Competition. To stop using the Referee in an existing Competition, archive its CompetitionReferee separately; existing Game references are retained and the assignment priority lifecycle applies.
+
 Competition assignment, priority and category eligibility belong to CompetitionReferee, not Referee. Contact fields are omitted for now; add them only if a concrete requirement arises. Required fields above describe the complete JSON representation; create/update request shapes and generated/defaulted values remain a separate API-contract decision.
 
 **Confirmed assignment rule:** a CompetitionReferee can only assign a Referee whose `associationId` matches the Association of the Competition's League and Season. Parent/child relationships do not override this rule. The agreed properties and rules are detailed in the CompetitionReferee section below.
