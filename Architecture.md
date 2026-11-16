@@ -23,7 +23,7 @@
 Pure TypeScript classes, no framework dependencies, split into three subdomains (see [Domain model](Domain-model)):
 
 1. **organization** — `Sport`, `SportVariant`, `Association` (parent/children), `Referee`, `FieldVenue`, `League`, `Season`, `Competition`, `Competitor` (`TeamCompetitor` or `PersonCompetitor`), `Team`, `Person`, `CompetitionReferee`, `CompetitionSport`, `CompetitionField`
-2. **competition structure** (working domain name) — category-specific participant progression, stages, groups/poules, places, qualification/progression rules. Legacy names and the need for a separate `StructureCell` entity remain under discussion.
+2. **competition structure** (working domain name) — participant progression by category (categories may share or differ in progression), stages, groups/poules, places, qualification/progression rules. Legacy names and the need for a separate `StructureCell` entity remain under discussion.
 3. **game** (working domain name) — one canonical Game and its participation, scores/results, periods, events, statistics and lineups. How its relationship to structure and planning is represented remains to be designed.
 
 Design principles:

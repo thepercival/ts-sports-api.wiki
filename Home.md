@@ -22,7 +22,7 @@ ts-sports-api is split into three subdomains:
 | # | Subdomain | Scope |
 |---|---|---|
 | 1 | **organization** | everything from `Association` up to `Competition`, including association-owned `Referee`, Consumer-owned `Person` / `FieldVenue`, participants (`Competitor`/`TeamCompetitor`/`PersonCompetitor`) and competition-scoped `CompetitionReferee` / `CompetitionField` assignments. A competition has only one competitor kind. A consumer application can use multiple associations and tracks/enforces how they are used within its own boundaries. Associations may have parents/children, but all hierarchy relations must stay within the same consumer scope. Resources retain their defined Association or Consumer ownership. |
-| 2 | **competition structure** (working name) | How participants are grouped and progress within a Competition: categories, stages, groups/poules, places and qualification. Each Category may progress independently; legacy `StructureCell` is not yet agreed as a separate entity. |
+| 2 | **competition structure** (working name) | How participants are grouped and progress within a Competition: categories, stages, groups/poules, places and qualification. Categories may share a progression or follow different paths; legacy `StructureCell` is not yet agreed as a separate entity. |
 | 3 | **game** (working name) | One canonical Game and its participation and details: score/results, periods/phases, events (goals/cards/subs), statistics and lineups. Its links to structure and planning remain to be designed. |
 
 Notes:

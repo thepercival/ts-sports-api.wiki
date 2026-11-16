@@ -512,7 +512,7 @@ This category-eligibility rule is a ts-sports requirement. The inspected php-spo
 | `QualifyGroup` / `QualifyRule` | Rules for moving or assigning participants from one part of the structure to another, often based on results or standings. The exact model and calculation boundary remain open. |
 | `Game` | The actual game associated with participants/places in the structure. Planning linkage and the canonical Game representation are for the later planning/Game discussion; this is not a second Game entity. |
 
-**Agreed progression rule:** each Category may have its own progression. There is no requirement that Categories share a global round-number sequence or move through the same number of stages.
+**Agreed progression rule:** Categories may follow the same progression or different progressions. They are not required to share a global round-number sequence or move through the same number of stages; supporting independent paths does not mean they must differ.
 
 Structure generation (e.g. assigning participants to groups, generating a knockout progression, round-robin or cyclic schedules) is **calculation logic in ts-sports**, separate from the domain data. Qualification and progression logic may consume calculated standings without making standings structure entities.
 
