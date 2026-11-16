@@ -497,29 +497,32 @@ This category-eligibility rule is a ts-sports requirement. The inspected php-spo
 
 ## Subdomain 2 — structure
 
+**Functional scope:** describe how a Competition's participants are divided into categories and groups, occupy places, and progress through its stages. This domain works within a Competition; it does not own the Competition, its Competitors, SportVariants, or game results.
+
 | Entity | Description |
 |---|---|
-| `Category` | A competition subdivision (e.g. age group), used to organize its structure and games. Multiple categories may be scheduled using the same competition fields and referees, subject to each resource's category eligibility. |
-| `Structure` | The complete bracket/grouping layout of a competition, containing its categories |
-| `StructureCell` | The structure for one category at one round number; contains the rounds for that category/round stage |
-| `Round` | A stage in the knock-out/qualification tree |
-| `GameRound` (required concept; representation to be designed) | A numbered batch of games within a poule/structure scope; can be the boundary for performance/history-based reassignment. Distinct from a structural Round and not necessarily simultaneous games. |
-| `Poule` | A group within a round |
-| `Place` | A slot within a poule which a competitor can occupy |
-| `QualifyGroup` / `QualifyRule` | How places qualify to next rounds |
-| `Game` (schedule view) | A match as structure element: which places meet, in which poule/round. No details. |
+| `Category` | A competition subdivision (e.g. age group), with its own participant progression. Multiple categories may use the same competition fields and referees, subject to each resource's category eligibility. |
+| `CompetitionStructure` (working name) | The participant grouping and progression within a Competition. The domain name and whether this is a persisted entity remain open. |
+| `Stage` (working term; legacy `RoundNumber`) | An ordered step in one Category's progression. Categories need not have the same number of stages or progress in lockstep. The final entity name and representation remain open. |
+| `StructureCell` (legacy concept; not an agreed entity) | In PHP/ngx this represents the crossing of one Category and one shared round number. With independent category progressions, it may instead be a derived relationship and need not be persisted as a separate entity. |
+| `Round` (legacy term) | A branching grouping/qualification structure within a stage. Whether this merits a separate concept from Stage or should have a clearer name remains open. |
+| `GameRound` (concept; representation to be designed) | A batch of games within a competition format, potentially used as the boundary for performance/history-based reassignment. Distinct from a structural stage and not necessarily simultaneous. Its planning behavior is for the later planning/Game discussion. |
+| `Poule` / `Group` | A group of participants within the structure; whether to retain the legacy name or use a more general term remains open. |
+| `Place` | A participant slot within a group or other structure unit; it is not the Competitor identity itself. |
+| `QualifyGroup` / `QualifyRule` | Rules for moving or assigning participants from one part of the structure to another, often based on results or standings. The exact model and calculation boundary remain open. |
+| `Game` | The actual game associated with participants/places in the structure. Planning linkage and the canonical Game representation are for the later planning/Game discussion; this is not a second Game entity. |
 
-Structure generation (e.g. 16 participants → 4 poules, incl. round-robin and cyclic schedules) is **calculation logic in ts-sports**, separate from these classes.
+**Agreed progression rule:** each Category may have its own progression. There is no requirement that Categories share a global round-number sequence or move through the same number of stages.
 
-Competition-format policies also belong to this logic: king-of-the-court court movement, ladder movement and dynamic partner/opponent selection. They configure how subsequent games are generated, not a new SportVariant for every scheduling policy. Generated assignments and their game-round context are retained; standings and assignment calculations remain separate from the data classes.
+Structure generation (e.g. assigning participants to groups, generating a knockout progression, round-robin or cyclic schedules) is **calculation logic in ts-sports**, separate from the domain data. Qualification and progression logic may consume calculated standings without making standings structure entities.
 
-**Scheduling boundary:** king-of-the-court plans assignments per GameRound using preceding results/history. Other formats can determine the complete schedule at the start of the structural Round when their scheduling inputs are known. This boundary belongs to the competition format; configuring courts/time slots up front is distinct from determining the actual assignments.
+Planning may be performed for a complete stage, part of a stage, or manually. Dynamic formats such as king-of-the-court may generate assignments incrementally using preceding results/history. The planning workflow, GameRound behavior, and division of responsibilities between structure, planning and Game are intentionally deferred to their later discussion.
 
 ## Subdomain 3 — game details
 
 | Entity | Description |
 |---|---|
-| `Game` (detail view) | The match itself, incl. start time and an optional `CompetitionField` plus multiple eligible `CompetitionReferee` assignments; references must be allowed for the game's SportVariant and category (there is no separate planning concept) |
+| `Game` | The actual match, with its participation, start time, and optional `CompetitionField` and eligible `CompetitionReferee` assignments. Keep one canonical Game; whether schedule/planning data belongs directly to it or is linked separately remains open. |
 | `GamePlace` | Participation of a place in a game; identifies its opposing side for head-to-head variants, otherwise represents an independently classified entry. Temporary sides may group individual competitors; membership is preserved per game. |
 | `Score` | Recorded game result data, possibly per phase/attempt (sets, periods); the Sport proposal requires typed measurements/statuses and distinguishes recorded results, game outcomes and cross-game standings. |
 | `Period` / phases | Halves, sets, extra time, shoot-out |

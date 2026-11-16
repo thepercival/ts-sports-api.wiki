@@ -22,13 +22,13 @@ ts-sports-api is split into three subdomains:
 | # | Subdomain | Scope |
 |---|---|---|
 | 1 | **organization** | everything from `Association` up to `Competition`, including association-owned `Referee`, Consumer-owned `Person` / `FieldVenue`, participants (`Competitor`/`TeamCompetitor`/`PersonCompetitor`) and competition-scoped `CompetitionReferee` / `CompetitionField` assignments. A competition has only one competitor kind. A consumer application can use multiple associations and tracks/enforces how they are used within its own boundaries. Associations may have parents/children, but all hierarchy relations must stay within the same consumer scope. Resources retain their defined Association or Consumer ownership. |
-| 2 | **structure** | categories, structure cells, rounds, qualification, poules, places — and the games themselves, but *only* the games as schedule elements (no details). Categories organize the structure; different categories can share competition fields and referees, each with explicit category eligibility. |
-| 3 | **game details** | all game details: score, periods/phases, events (goals/cards/subs), statistics, lineups — plus the games themselves. Start time is game data; a game may reference its competition's `CompetitionField` and `CompetitionReferee` (no separate planning concept). |
+| 2 | **competition structure** (working name) | How participants are grouped and progress within a Competition: categories, stages, groups/poules, places and qualification. Each Category may progress independently; legacy `StructureCell` is not yet agreed as a separate entity. |
+| 3 | **game** (working name) | One canonical Game and its participation and details: score/results, periods/phases, events (goals/cards/subs), statistics and lineups. Its links to structure and planning remain to be designed. |
 
 Notes:
-- Categories and structure cells belong to *structure*. Games appear in both *structure* (as schedule elements) and *game details* (with scores, events and statistics).
+- Categories and progression belong to *competition structure*. Do not model a Game twice just because it has both a place in the structure/schedule and game details.
 - **Sports logic belongs in ts-sports**: standings are calculated dynamically from rules + poules + games, and structure generation is calculation logic as well. This logic is separate from the object classes and is exposed to consumers through ts-sports-api.
-- **Sports/variants are administrator-managed**: competition configuration selects one or more existing variants. Individual competitors may play in temporary doubles sides, reassigned after each game round using performance/history (e.g. king-of-the-court or a ladder-toernooi). These reassignment policies belong to the competition format, not the sport's interaction mode.
+- **Planning is still to be designed**: it may be done for a whole stage, part of a stage, or manually. Dynamic partner/competitor reassignment (e.g. king-of-the-court or a ladder-toernooi) may use preceding performance/history and belongs to the competition format, not the sport's interaction mode.
 
 ## Storage
 
