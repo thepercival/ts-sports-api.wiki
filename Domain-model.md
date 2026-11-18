@@ -4,6 +4,12 @@ The core entities, organised by the three subdomains. The ngx-sport / php-sports
 
 See the [Entity and property migration inventory](Entity-property-inventory) for the PHP/TypeScript property comparison, source names, deprecation evidence and provisional migration decisions. Review the inventory before implementing the new ts-sports classes; later each entity will link to its library definition, with OpenAPI derived after schema/serialization decisions.
 
+## Subdomain table of contents
+
+- [Subdomain 1 — organization](#subdomain-1--organization)
+- [Subdomain 2 — structure](#subdomain-2--structure)
+- [Subdomain 3 — game details](#subdomain-3--game-details)
+
 ## Design principles
 
 - **Data classes separated from logic** — the object classes hold data and invariants; calculations (standings, structure generation) are separate logic modules in the ts-sports library. ts-sports-api consumes and exposes this functionality.
@@ -16,7 +22,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | Entity | Description |
 |---|---|
 | `Sport` | A shared administrator-managed activity definition. Agreed base JSON properties: `id`, `name`, nullable `description`, `isArchived`. No association ownership or fixed interaction mode or team flag; scoring configuration placement remains open. See the [Sport definition](Sport-definition). |
-| `SportVariant` | An administrator-managed reusable format of one sport, including interaction mode and participation composition. Placement of result, outcome and standing rules and their schema remain to be designed. |
+| `SportVariant` | An administrator-managed reusable format of one sport, including interaction mode, participation composition and the standing criteria it supports. It may also define default standing orders. |
 | `Association` | Governing organisation and organizational scope for leagues, seasons and referees. Can have a parent and/or children, with hierarchy relations restricted to the same consumer. A consumer application can use multiple associations and manages its own usage boundaries; an association is not inherently an application tenant. |
 | `Referee` | An association-specific referee role referencing a Person, distinct from its assignment to a particular competition. |
 | `FieldVenue` | A reusable Consumer-owned location, with a name, optional short name/description, optional WGS84 coordinates and allowed sports. Distinct from its competition-specific room/pitch/court assignment; see agreed properties below. |
@@ -31,6 +37,7 @@ See the [Entity and property migration inventory](Entity-property-inventory) for
 | `CompetitionReferee` | A competition's assignment of one of its Association's Referees. A Referee has at most one assignment per Competition. Assignments contain competition-wide priority, sport-variant applicability and category eligibility; a Game may reference multiple assignments rather than the reusable referee record directly. |
 | `CompetitionSport` | A competition's selection of exactly one SportVariant. A Competition may have multiple CompetitionSports. Its agreed base properties are listed below; additional per-competition rules are still under review. |
 | `CompetitionField` | A competition's assignment of one Consumer-owned FieldVenue under exactly one `CompetitionSport`, and therefore exactly one selected SportVariant within that competition. One CompetitionSport can have multiple CompetitionFields; a FieldVenue can have multiple assignments, including multiple concrete playing areas for the same SportVariant. Holds competition-specific priority and category eligibility; games reference this assignment, not the reusable venue directly. |
+| `PlacePerformanceAdjustment` | An optional configured adjustment to a Place's calculated performance, scoped to one `CompetitionSport`. It is configuration for calculation, not a game result or a stored Standing. |
 
 **Agreed variant participation rules:** head-to-head uses an exact `competitorsPerSide` count. Performance comparison and field contests use `minCompetitorsPerGame` / `maxCompetitorsPerGame` solely as sport-rule limits; a null maximum means no sport-rule maximum. Competition configuration sets actual group sizes within those limits and resource capacity. See the [JSON properties and examples](Sport-definition#3-agreed-properties-and-rule-definitions).
 
@@ -318,7 +325,12 @@ A CompetitionSport represents the selection of one SportVariant in one Competiti
 - An active selection cannot be removed or archived if doing so would leave its League sport without an active CompetitionSport. Add a replacement first or replace it atomically, ensuring the resulting Competition still covers every League sport; preserve historical references when archiving the old selection.
 - A Competition may select multiple variants of one League sport or variants of different sports in that League.
 - These are base selection properties only. Do not duplicate variant IDs on Competition. Field assignments, scheduling policy and other sport-specific competition settings remain separate entities/configuration and are reviewed separately.
-- Defaults and competition-specific standing settings are useful, but whether they belong on Sport, SportVariant, CompetitionSport or Round remains open, as do their schema, effective-rule selection and the effect of changes on historical standings; see [Sport definition](Sport-definition#results-game-outcomes-and-standings).
+- The selected `SportVariant` defines supported standing criterion capabilities and may provide default criterion configuration. Each `CompetitionSport` stores a complete, required effective standing configuration: initialize it from the selected variant's defaults when available; otherwise the consumer must provide the required configuration. Consumers may customize the copied values per CompetitionSport.
+- The SportVariant-to-criterion relationship is explicit on `SportVariant`, through its `standingCriteria` list of supported criterion keys. A criterion not listed there is not valid for a CompetitionSport selecting that variant. Not every criterion is available to every variant; capabilities depend on the variant's result, outcome and interaction rules.
+- Optional variant defaults provide initial within-Group and across-Groups criterion orders, and may reference only keys in `standingCriteria`. The CompetitionSport stores the effective configuration, which may be customized independently.
+- A `SportVariant` may allow final tie-resolution methods such as `drawLots` or `sportsmanshipPoints` and may provide a default. A `CompetitionSport` must store one effective method, initialized from the variant default or supplied by the consumer. One method applies both within and across Groups. If `sportsmanshipPoints` still leaves a tie, resolve it by `drawLots`.
+- `StageTransition.comparisonOverride` may only reorder criteria available in the effective CompetitionSport standing configuration; it does not add unsupported criteria or change their calculation, direction or units.
+- The exact standing configuration schema and the effect of changes on historical standings remain open; see [Sport definition](Sport-definition#results-game-outcomes-and-standings).
 - All four properties are required in complete JSON; none is nullable. Request shapes and generated/defaulted values belong to the later API contract.
 - SportVariant rule definitions are immutable after their first use by a CompetitionSport. To change used rules, an administrator creates a new variant with a new ID and archives the old one. Name and description remain editable, including for corrections; existing CompetitionSports continue to reference the old variant. No revision property or rule snapshot is currently required.
 
@@ -501,22 +513,249 @@ This category-eligibility rule is a ts-sports requirement. The inspected php-spo
 
 | Entity | Description |
 |---|---|
-| `Category` | A competition subdivision (e.g. age group), with its own participant progression. Multiple categories may use the same competition fields and referees, subject to each resource's category eligibility. |
-| `CompetitionStructure` (working name) | The participant grouping and progression within a Competition. The domain name and whether this is a persisted entity remain open. |
-| `Stage` (working term; legacy `RoundNumber`) | An ordered step in one Category's progression. Categories need not have the same number of stages or progress in lockstep. The final entity name and representation remain open. |
-| `StructureCell` (legacy concept; not an agreed entity) | In PHP/ngx this represents the crossing of one Category and one shared round number. With independent category progressions, it may instead be a derived relationship and need not be persisted as a separate entity. |
-| `Round` (legacy term) | A branching grouping/qualification structure within a stage. Whether this merits a separate concept from Stage or should have a clearer name remains open. |
+| `Category` | A competition subdivision (e.g. age group) and owner of its own participant progression. Every Category has its own path through its stages; paths may happen to have the same shape but are not required to share stages or progress in lockstep. Multiple categories may use the same competition fields and referees, subject to each resource's category eligibility. |
+| `CompetitionStructure` (conceptual term; not a persisted entity for now) | The overall participant grouping and progression within a Competition. The Competition owns its Categories directly; this term does not add a separate identity or lifecycle. Revisit persistence if the structure later needs its own lifecycle, versioning or generation settings. |
+| `Stage` (working term; legacy `RoundNumber`) | An ordered step in one Category's progression. A Stage belongs to exactly one Category and contains that step's groups. |
+| `StageTransition` | A directed progression from one Stage to a later Stage in the same Category. A Stage may have transitions to multiple later Stages, and a Stage may receive transitions from multiple earlier Stages, supporting branching and merging paths. A transition contains QualificationRules, optionally scopes to one `CompetitionSport` (null means all sports in the Competition), and may override the default comparison/tie-break order. |
+| `StructureCell` (legacy concept; not an agreed entity) | In PHP/ngx this represents the crossing of one Category and one shared round number. With each Category owning its own stages, there is no shared round-number axis to model; do not persist a separate StructureCell unless a concrete requirement emerges. |
+| `Round` (legacy term; not used as a distinct concept for now) | Avoid this term in the target model because it is ambiguous with `Stage` and `GameRound`. A legacy branching/grouping arrangement should be represented by Stages, Groups and explicit StageTransitions as appropriate. |
 | `GameRound` (concept; representation to be designed) | A batch of games within a competition format, potentially used as the boundary for performance/history-based reassignment. Distinct from a structural stage and not necessarily simultaneous. Its planning behavior is for the later planning/Game discussion. |
-| `Poule` / `Group` | A group of participants within the structure; whether to retain the legacy name or use a more general term remains open. |
-| `Place` | A participant slot within a group or other structure unit; it is not the Competitor identity itself. |
-| `QualifyGroup` / `QualifyRule` | Rules for moving or assigning participants from one part of the structure to another, often based on results or standings. The exact model and calculation boundary remain open. |
+| `Group` (legacy `Poule`) | A grouping of Places within one Stage. The general term supports different competition structures, not only traditional poules. |
+| `Place` | A participant slot within a group; it is not the Competitor identity itself. A place may be unassigned before participants are placed into the structure, and may reference its assigned `Competitor` through an optional `competitorId`. |
+| `QualificationRule` (target term; legacy `QualifyGroup` / `QualifyRule`) | A StageTransition's rule for selecting a Competitor from a fixed source Place, by calculated rank from one or more Groups, or by a source Game outcome (winner/loser), then assigning it to one target Place. |
+| `QualificationDecision` (working name; final name open) | The separately persisted current result of applying a QualificationRule, including the selected Competitor and enough tie-resolution information to preserve a lot-determined outcome. Keep only the current decision; historical decisions are not retained in this object. |
 | `Game` | The actual game associated with participants/places in the structure. Planning linkage and the canonical Game representation are for the later planning/Game discussion; this is not a second Game entity. |
 
-**Agreed progression rule:** Categories may follow the same progression or different progressions. They are not required to share a global round-number sequence or move through the same number of stages; supporting independent paths does not mean they must differ.
+### Category — agreed JSON properties
+
+A competition subdivision that owns its independent structure path. Its starting participants are placed into `Place` slots in its first Stage through the Place's optional `competitorId`; Category does not store a separate competitor list or start-location field. The same Competitor may be referenced by Places in later Stages as qualification advances.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `competitionId` | string | Yes | No | 1 / 128; no whitespace | Owning Competition. |
+| `name` | string | Yes | No | 1 / 15 | Category name; trim text and reject whitespace-only values. Maximum follows the legacy PHP Category limit. |
+| `abbreviation` | string or null | Yes | Yes | Non-null: 1 / 2 | Optional short display name; trim text and use null when absent. Maximum follows the legacy PHP Category limit. |
+| `sortOrder` | integer | Yes | No | 1 or greater; unique within Competition | Category display order. Replaces legacy `number` with a name that makes its ordering role explicit. |
+
+```json
+{
+  "id": "category-u18",
+  "competitionId": "competition-2026",
+  "name": "Under 18",
+  "abbreviation": "U18",
+  "sortOrder": 1
+}
+```
+
+Required and nullable describe the complete Category JSON representation; create/update request shapes remain to be designed. Legacy `structureCells` is not a Category property in the target model: each Category owns its stages directly. Values such as whether the Competition has only one Category are derived, not stored.
+
+**Starting placement:** a Competition's Competitors enter the structure by being assigned to Places in a Category's first Stage. A Place's `competitorId` is null until assigned. Subsequent-stage Places may reference the same Competitor as progression is applied; the source Place remains part of the earlier Stage. A Competitor has at most one starting Place in the Competition.
+
+### Stage — agreed JSON properties
+
+An ordered step in exactly one Category's progression. A Stage contains its Groups; qualification/transition rules that advance participants to other Stages are modeled separately. A transition may target any later Stage, not only the immediately following one; intermediate Stages are simply not part of that Competitor's path.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `categoryId` | string | Yes | No | 1 / 128; no whitespace | Owning Category. |
+| `sortOrder` | integer | Yes | No | 1 or greater; unique within Category | Stage order within this Category. There is no competition-wide stage number. |
+| `name` | string or null | Yes | Yes | Non-null: 1 / 20 | Optional stage label; trim text and use null when absent. Maximum follows the legacy PHP Round limit. |
+
+```json
+{
+  "id": "stage-u18-pool",
+  "categoryId": "category-u18",
+  "sortOrder": 1,
+  "name": "Voorronde"
+}
+```
+
+Required and nullable describe the complete Stage JSON representation; create/update request shapes remain to be designed. All first Stages across a Competition can be selected together for planning while remaining separate Stage entities owned by their respective Categories.
+
+### StageTransition — agreed properties; supported criterion keys open
+
+A directed transition from a source Stage to any later target Stage in the same Category; it need not target the immediately following Stage. A source Stage may transition to multiple target Stages, and a target Stage may receive transitions from multiple source Stages. This supports skipped stages, byes, branching and later merging of paths. It contains QualificationRules. There is at most one StageTransition per source Stage, target Stage and `competitionSportId` scope; the all-sports scope (`competitionSportId: null`) cannot overlap a sport-specific transition for the same Stage pair.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `sourceStageId` | string | Yes | No | 1 / 128; no whitespace | Source Stage; must belong to the same Category as the target and precede it. |
+| `targetStageId` | string | Yes | No | 1 / 128; no whitespace | Target Stage; must belong to the same Category and follow the source. |
+| `competitionSportId` | string or null | Yes | Yes | Non-null: 1 / 128; no whitespace | The CompetitionSport whose comparison defaults apply; null means the transition covers all CompetitionSports in the Competition. |
+| `comparisonOverride` | object or null | Yes | Yes | Fields below | Optional transition-specific comparison configuration. Null inherits the relevant CompetitionSport defaults when one sport is selected. For a multi-sport transition (`competitionSportId` is null), an explicit cross-sport candidate order is required. |
+
+`comparisonOverride` has two independent ordering scopes and a final tie-resolution setting:
+
+| Property | JSON type | Required when object is present | Nullable | Definition |
+|---|---|---|---|---|
+| `withinGroupTieBreakOrder` | array of criterion keys or null | Yes | Yes | Ordered tie-break criteria for ranking Competitors within each source Group. Null inherits the CompetitionSport's within-Group standing defaults. |
+| `acrossGroupsCandidateOrder` | array of criterion keys or null | Yes | Yes | Ordered criteria for comparing candidates selected from different source Groups. Null inherits the CompetitionSport's across-Groups comparison defaults; for a multi-sport transition it must be supplied explicitly. |
+| `multiSportTieResolutionMethod` | enum value or null | Yes | Yes | Null for a single-sport transition. A multi-sport transition must set this to `drawLots`; every included SportVariant must support `drawLots`. |
+
+Each supplied override must contain exactly the applicable criteria from that scope's effective CompetitionSport configuration, each exactly once; it changes order only and may not add or omit criteria. An empty array is valid only when that scope has no configured criteria; any tie that still needs a unique rank is resolved by the effective tie-resolution method. Keys come from the finite, validated criterion capabilities of the selected SportVariant, not user-defined formulas. Each key's calculation, direction, unit and applicability are defined by the relevant CompetitionSport configuration and are not reconfigured here. `headToHead` is only valid within one Group, where the competitors may have played each other; it is invalid in `acrossGroupsCandidateOrder`. A QualificationRule references its StageTransition, so all rules in the transition use the same comparison configuration.
+
+For a single-sport transition, `withinGroupTieBreakOrder: null` and `acrossGroupsCandidateOrder: null` each inherit the corresponding default from that CompetitionSport. For an all-sports transition, within-Group ranking uses each applicable CompetitionSport's own defaults unless an explicit shared within-Group order is supplied; `acrossGroupsCandidateOrder` must be non-null because there is no one CompetitionSport default to inherit. Every criterion in an all-sports candidate order must have a defined, comparable meaning for all included sports; normalization or cross-sport interpretation must be explicitly defined rather than inferred from raw result units.
+
+Example single-sport override:
+
+```json
+{
+  "competitionSportId": "competition-sport-football",
+  "comparisonOverride": {
+    "withinGroupTieBreakOrder": ["headToHead", "goalDifference", "goalsScored"],
+    "acrossGroupsCandidateOrder": ["standingPoints", "goalDifference", "goalsScored"]
+  }
+}
+```
+
+In this example, head-to-head is used only to break ties within each Group. Candidates from different Groups are compared by standing points, then goal difference, then goals scored.
+
+### QualificationRule — agreed JSON properties
+
+A declarative rule within one StageTransition. Each rule selects one Competitor and assigns it to one target Place. A fixed source Place supports direct advancement such as a bye; a calculated group-rank selector supports qualifying based on completed standings; a game-outcome selector supports knockout advancement.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `stageTransitionId` | string | Yes | No | 1 / 128; no whitespace | Owning StageTransition. |
+| `targetPlaceId` | string | Yes | No | 1 / 128; no whitespace | The Place in the transition's target Stage that receives the selected Competitor. |
+| `sourceSelector` | object | Yes | No | One supported selector variant | Defines how the source Competitor is selected; the variant-specific properties are below. |
+
+`sourceSelector` has one of these forms:
+
+| `type` | Additional properties | Definition |
+|---|---|---|
+| `place` | `sourcePlaceId` (string ID) | Select the Competitor assigned to this fixed Place in the transition's source Stage. If the source Place is empty, no Competitor advances. |
+| `groupRank` | `sourceGroupIds` (non-empty list of string IDs), `sourceRank` (positive integer), `candidateOrder` (positive integer) | Once all listed source Groups have final standings, select the Competitor at `sourceRank` from each Group, compare those candidates using the StageTransition's comparison rules, and select the `candidateOrder`-th candidate. |
+| `gameOutcome` | `sourceGameId` (string ID), `outcome` (`winner` or `loser`) | Select the sole Competitor on the winning or losing side of a Game in the transition's source Stage. The side is derived from the Game outcome, not specified by the rule. |
+
+All source Places or Groups must belong to the transition's source Stage; `targetPlaceId` must belong to its target Stage. `sourceRank` is a selection criterion, not a stored Place property or stored standing. A tie that prevents the required candidate order is resolved by the effective tie-resolution method for the relevant CompetitionSport.
+
+A `groupRank` rule remains pending while any of its listed source Groups lacks a final standing, even if the remaining Games cannot change the selection. Groups not listed by the rule do not delay qualification.
+
+**Final Group standing:** derive finality from the schedule and Game records; do not persist a separate `isFinal` flag. No Games relevant to the standing may still need to be scheduled. In formats planned per `GameRound`, completing the current round is not enough if another round that counts toward the standing still needs to be scheduled.
+
+| Relevant Game state | Effect on Group standing finality |
+|---|---|
+| `created` or `inProgress` | The standing remains provisional. |
+| `finished` | Counts once the result is valid and all data needed by the configured criteria is available. An allowed `draw` is a valid final outcome. Missing or invalid required results keep the standing provisional. |
+| `canceled` | Does not count and does not by itself block finality. If rescheduled to `created`, the Game blocks finality again. |
+| `aborted` | The partial result does not count. The standing remains provisional until an explicit decision excludes the Game or a designated replacement Game has a valid final result. |
+
+Final means ready for qualification, not immutable. A result correction permitted by the result-change rule can trigger recalculation.
+
+Use `groupRank` when the Group standing determines who advances, even if the Group contains just one Game. For example, `sourceGroupIds: ["group-semifinal-a"]`, `sourceRank: 1` and `candidateOrder: 1` select the top-ranked Competitor in that Group. A drawn Game may still lead to a unique qualifying rank under the standing and tie-resolution rules. Use `gameOutcome` only when progression explicitly depends on the winner or loser of a particular Game; a draw does not supply either.
+
+The `gameOutcome` source Game belongs to a Group in the transition's source Stage, and its participants come from that Group. The Game identifies the applicable `CompetitionSport` and thus its `SportVariant`. For a sport-specific transition, the Game's `CompetitionSport` must match the transition's. The selector does not repeat `competitionSportId` or specify a source Place, side or Competitor: the outcome identifies the side, and its recorded GamePlace participation identifies the Competitor. The rule cannot select one member of a side containing multiple individual Competitors. A side represented by one `TeamCompetitor` counts as one Competitor.
+
+**Qualification preview:** the UI may show a provisional Competitor for a pending `groupRank` rule using interim standings and the same ranking logic as official qualification, clearly labeled as provisional. For a pending `gameOutcome` rule, the UI may show a placeholder such as "Winner of Game 12". A decisive outcome in that source Game can resolve the rule without waiting for other Games in its Group. A preview is not persisted, creates no `QualificationDecision`, and does not populate `Place.competitorId`.
+
+`QualificationRule` is declarative configuration; applying it produces a separately persisted current qualification decision/result (working name `QualificationDecision`), rather than changing the rule. The decision records the selected Competitor and enough information about tie resolution to preserve a `drawLots` outcome while its inputs remain unchanged. `Place.competitorId` continues to represent the Place's current occupant. Keep only the current decision; when relevant source results change, replace it on recomputation rather than retaining historical decisions. The agreed properties and invalidation rule are detailed below.
+
+For example, to advance the two best second-place Competitors from four Groups, use two rules with the same four `sourceGroupIds` and `sourceRank: 2`; set `candidateOrder` to `1` and `2` and give each rule a different target Place. A `place` selector can send a Competitor directly to a target Place without a game, as in a bye. A `gameOutcome` selector can route winners and losers of source games into separate target Stages within the same Category. A winner/loser selector is not applied while the Game is incomplete, lacks a result, or has no decisive outcome; the rule remains unresolved until Game rules or an explicit manual decision produce a final winner and loser. If the source Game was canceled before it started, the same Game may be rescheduled under the rule below. The selector keeps its `sourceGameId` and remains unresolved until that Game has a decisive outcome or an explicit manual decision supplies the winner and loser for qualification.
+
+Within one Category's path, across all outgoing StageTransitions from the same source Stage, a Competitor may be assigned to at most one target Place. QualificationRules whose selectors resolve to the same Competitor in multiple target Places are invalid; this is checked across sport-specific and all-sports transitions alike. This is a Category-scoped progression invariant, not a global uniqueness rule across every Category in the Competition. Winner/loser routes from a decided Game are mutually exclusive. If result-based selectors overlap at runtime, qualification must report the conflict for explicit resolution rather than assign the Competitor twice.
+
+### QualificationDecision — agreed properties
+
+The current persisted result of applying one QualificationRule. A decision represents a rule application that selected a Competitor; pending or unresolved rules do not yet have a decision. Keep only the current decision per rule and replace it when relevant source results change.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `qualificationRuleId` | string | Yes | No | 1 / 128; no whitespace; unique among current decisions | The QualificationRule that produced this decision. |
+| `competitorId` | string | Yes | No | 1 / 128; no whitespace | The Competitor selected by the rule. |
+| `tieResolutionMethod` | enum value or null | Yes | Yes | Non-null: a method supported by the applicable rules | The final method that broke a tie, such as `sportsmanshipPoints` or `drawLots`; null when the configured comparison criteria produced a unique selection. |
+
+The target Place is derived from the QualificationRule and is not duplicated here. The tie-resolution method records the final decisive method; for example, if `sportsmanshipPoints` remains tied and `drawLots` selects the Competitor, store `drawLots`. Invalidate and replace the current decision only when an input that can affect the rule's outcome changes, such as relevant source results, source Place assignments, or qualification/comparison settings. If those inputs are unchanged, preserve the current decision, including its lot-determined outcome. When a source Game result change is allowed under the result-change rule below, continue recalculation through affected downstream QualificationDecisions and their target Place assignments in progression order. If a target Place's assigned Competitor changes, reset only downstream Games whose participants consequently change to `created` and clear their recorded results; retain their scheduling and resource assignments.
+
+### Group — agreed JSON properties
+
+A grouping of Places within exactly one Stage. A Group contains Places; Competitors are assigned to Places, not directly to Groups.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `stageId` | string | Yes | No | 1 / 128; no whitespace | Owning Stage. |
+| `sortOrder` | integer | Yes | No | 1 or greater; unique within Stage | Display/order position within the Stage. |
+| `name` | string or null | Yes | Yes | Non-null: 1 / 10 | Optional group label; trim text and use null when absent. Maximum follows the legacy PHP Poule limit. |
+
+```json
+{
+  "id": "group-u18-a",
+  "stageId": "stage-u18-pool",
+  "sortOrder": 1,
+  "name": "A"
+}
+```
+
+Required and nullable describe the complete Group JSON representation; create/update request shapes remain to be designed. `Group` is the target domain term; `Poule` remains a legacy synonym.
+
+### Place — agreed JSON properties
+
+A numbered participant slot within one Group. It may be empty before assignment or refer to a Competition's Competitor. The same Competitor may be referenced by a Place in each later Stage they progress to.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `groupId` | string | Yes | No | 1 / 128; no whitespace | Owning Group. |
+| `sortOrder` | integer | Yes | No | 1 or greater; unique within Group | Slot order within the Group. |
+| `name` | string or null | Yes | Yes | Non-null: 1 / 10 | Optional slot label; trim text and use null when absent. Maximum follows the legacy PHP Place limit. |
+| `competitorId` | string or null | Yes | Yes | Non-null: 1 / 128; no whitespace | Assigned Competitor, or null until the slot is filled. The Competitor must belong to the same Competition as the Place's Category. |
+
+```json
+{
+  "id": "place-u18-a-1",
+  "groupId": "group-u18-a",
+  "sortOrder": 1,
+  "name": null,
+  "competitorId": "competitor-123"
+}
+```
+
+Required and nullable describe the complete Place JSON representation; create/update request shapes remain to be designed. A Competitor may have at most one starting Place in a Competition. `extraPoints` is not a generic Place property; see `PlacePerformanceAdjustment`. Legacy `qualifiedPlace` is not persisted on Place; qualification rules define transitions between Places.
+
+### PlacePerformanceAdjustment — agreed JSON properties
+
+An optional adjustment applied to a Place's calculated performance for one CompetitionSport. A missing adjustment means zero; it does not alter recorded game results. The legacy `extraPoints` was added to Place performance during calculation, rather than to game scores.
+
+| Property | JSON type | Required in complete JSON | Nullable | Minimum / maximum | Definition |
+|---|---|---|---|---|---|
+| `id` | string | Yes | No | 1 / 128; no whitespace | Immutable identity. |
+| `placeId` | string | Yes | No | 1 / 128; no whitespace | Place whose calculated performance is adjusted. |
+| `competitionSportId` | string | Yes | No | 1 / 128; no whitespace | CompetitionSport whose performance calculation receives the adjustment; it must belong to the same Competition as the Place. |
+| `points` | number | Yes | No | Any finite signed value | Adjustment in the points unit used by that CompetitionSport's performance calculation. |
+
+```json
+{
+  "id": "adjustment-place-u18-a-1-padel",
+  "placeId": "place-u18-a-1",
+  "competitionSportId": "competition-sport-padel",
+  "points": -1
+}
+```
+
+There may be at most one adjustment per `placeId` + `competitionSportId` pair; no record means zero adjustment. Required and nullable describe the complete JSON representation; create/update request shapes remain to be designed.
+
+### StageTransition and QualificationRule — agreed behavior
+
+A `StageTransition` connects a source Stage to any later target Stage in the same Category and contains one or more `QualificationRule`s. It may skip intermediate Stages; the Stage `sortOrder` defines ordering, while transitions define which paths a Competitor actually follows. Each rule assigns one Competitor to one target Place; multiple rules can target distinct Places in the same target Stage. A target Stage may receive transitions from multiple earlier Stages, allowing separate paths to merge (for example, into a placement game). All source and target Stages participating in a path remain within the same Category, and each target Place may be assigned by at most one QualificationRule across all incoming transitions.
+
+`competitionSportId` is optional: when set, it identifies the `CompetitionSport` whose within-Group and across-Groups defaults apply; when null, the StageTransition covers all CompetitionSports in the Competition. `comparisonOverride` can independently replace each ordered list. For example, a single-sport transition can prioritize head-to-head results before goal difference within each Group, while comparing candidates from different Groups by standing points, then goal difference, then goals scored. A multi-sport transition has no single sport default: `acrossGroupsCandidateOrder` must be explicitly configured with criteria that are meaningful and comparable for every included sport, and `multiSportTieResolutionMethod` must be set to `drawLots`. Every included SportVariant must support `drawLots`. Raw results from different sports must not be compared as if they shared units. Multiple transitions from one source Stage can route results into different target Stages, such as a winners' bracket and a losers' bracket; the result-to-Competitor mapping is defined with the Game/GamePlace model.
+
+If configured comparison criteria leave candidates tied when a unique rank is required within a Group or on a single-sport transition, apply the effective `CompetitionSport` tie-resolution method; display order does not break the tie. For an all-sports transition, apply its explicit `multiSportTieResolutionMethod` (`drawLots`) to any remaining tie in the combined candidate order.
+
+**Agreed result-change rule:** a Game result may be changed only if no Game in any later Stage of the same Category is `finished`, `canceled` or `aborted`. Games in `created` or `inProgress` do not count as played for this rule and do not block changes. This applies to every later Stage, not only the immediately following Stage or a Stage connected by the same transition.
+
+**Agreed progression rule:** every Category follows its own path. Its Stages are ordered within that Category; categories do not share a global stage or round-number sequence and need not have the same number of Stages. Two categories may independently have equivalent paths without sharing structural entities.
+
+**Agreed ownership direction:** the Competition owns its Categories, each Category owns its ordered Stages, and each Stage contains its Groups and Places. `CompetitionStructure` is descriptive terminology, not an additional persisted entity for now. Progression between stages is expressed through explicit qualification/transition rules; `StructureCell` is not required as a stored cross-category mapping.
 
 Structure generation (e.g. assigning participants to groups, generating a knockout progression, round-robin or cyclic schedules) is **calculation logic in ts-sports**, separate from the domain data. Qualification and progression logic may consume calculated standings without making standings structure entities.
 
-Planning may be performed for a complete stage, part of a stage, or manually. Dynamic formats such as king-of-the-court may generate assignments incrementally using preceding results/history. The planning workflow, GameRound behavior, and division of responsibilities between structure, planning and Game are intentionally deferred to their later discussion.
+Planning may be performed for a complete stage, part of a stage, or manually. One planning operation may include the first Stage of every Category in a Competition: these remain distinct Category-owned Stages, and the planning operation works across their combined games. The planning request/batch can identify the selected Stages; it does not require a shared global Stage or `CompetitionStructure` entity. Dynamic formats such as king-of-the-court may generate assignments incrementally using preceding results/history. The planning workflow, GameRound behavior, and division of responsibilities between structure, planning and Game are intentionally deferred to their later discussion.
 
 ## Subdomain 3 — game details
 
@@ -529,6 +768,30 @@ Planning may be performed for a complete stage, part of a stage, or manually. Dy
 | `Event` | Goals, cards, substitutions |
 | `Statistic` | Statistics per player/team |
 | `Lineup` | Lineups/formations |
+
+The Game state enum contains `created`, `inProgress`, `finished`, `canceled` and `aborted`. The first four values come from the legacy PHP and TypeScript enums. `canceled` means the Game was called off before it started; `aborted` means it was stopped after it started without completing. Neither state contributes to standings or supplies a winner or loser by itself. See the [result-change rule](#stagetransition-and-qualificationrule--agreed-behavior) for which states block changes to earlier results.
+
+**Rescheduling after cancellation:** a Game in `canceled` may be explicitly moved back to `created` if the [result-change rule](#stagetransition-and-qualificationrule--agreed-behavior) allows changes. Keep the same Game ID and update its scheduled start time, field or referee assignments as needed. Qualification rules continue to reference that Game; no replacement link is needed. An `aborted` Game must not be reset or overwritten by this operation.
+
+**Shared side outcome:** in a head-to-head Game, all Competitors who played on the same side receive the same outcome for that Game. If a doubles side made up of two individually entered Competitors wins, both receive a win, with no first or second winner. The same applies to a loss or draw. For progression based on Group standings, that outcome is attributed to both Competitors, but qualification uses `groupRank`; `gameOutcome` does not send the two partners directly to separate target Places.
+
+**Ladder planning and final outcome:** in the individual-entry ladder format discussed here, Game results can drive the planning of the next `GameRound` without updating a cumulative Group standing. The number of rounds need not be known in advance. The organizer explicitly designates the last `GameRound` before it starts. Persist that designation as part of the competition format, not the SportVariant. Until a last round is designated, completing the current round does not finalize the ladder. Once designated, do not generate another regular round.
+
+**Ladder partner rotation:** a doubles ladder format can use a least-played-with policy at every new `GameRound`, including the designated last round. Determine court assignments first, then choose the valid pairing on each court with the lowest total number of previous matches played together by the proposed pairs. Count actual games as partners in earlier rounds of this ladder only, not games as opponents or in other ladders. There is no minimum number of rounds before the policy applies. The policy affects planning only, not standings.
+
+In a court-based ladder, the ladder configuration assigns a ladder number to every CompetitionField used by that ladder. Numbers are unique within the ladder and consecutive from `1`, the highest position, to the number of courts. The same CompetitionField may have a different number in another ladder. The ladder number belongs to the field's assignment within the ladder, not to the CompetitionField itself, and does not change `CompetitionField.priority`, which expresses a general scheduling preference.
+
+For the final ladder ranking, the ladder number of the court on which a Game is played determines its position. If a Game is moved to another ladder court before play, the new court's ladder number applies, not the originally scheduled one. The Game played on court number `1` in the designated last `GameRound` is the deciding Game.
+
+Rank Competitors in the last `GameRound` by actual ladder court number first, then by the outcome on that court. For example, the winners on court `1` rank above the losers on court `1`, who rank above the winners on court `2`. Doubles partners share a rank, and in an allowed draw both sides on that court share a rank. Any separate rule for naming one individual overall winner does not change this ranking order or the shared Game outcome.
+
+**Ladder winner and ranking finality:** the ladder winner can be determined as soon as the deciding Game has a valid decisive outcome, without waiting for the other courts. If that Game is `aborted`, the winner remains unresolved until a designated replacement Game has a valid decisive outcome or an explicit decision determines the winner. The winning side can consist of two individual Competitors who share the win. If the format needs one individual overall winner, an explicit SportVariant rule must determine that separately without changing the shared Game outcome. The concrete rule remains open.
+
+The full final ranking remains provisional until every Game in the designated last `GameRound` relevant to that ranking has a valid final result or has been explicitly resolved for ranking purposes. The UI may show the confirmed winner while the full ranking is still provisional. Both are derived, not stored as a separate `isFinal` flag.
+
+If the deciding Game on ladder court `1` ends in an allowed `draw`, both sides share first place. The draw does not prevent the full ranking from becoming final, but there is no separate ladder winner unless the format has a deciding rule established in advance. The winner on court `2` is not promoted, and any separate decision does not change the recorded Game outcome or shared rank.
+
+**Draw as a final outcome:** a head-to-head Game can end in `draw` only if its CompetitionSport's selected [SportVariant](Sport-definition) has `allowsDraw: true`. A final draw does not supply a winner or loser to a `gameOutcome` qualification rule.
 
 ## Calculated (logic, not stored)
 
